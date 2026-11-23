@@ -902,7 +902,9 @@ is tapped, opens the problems that have been up this session; each is there once
 often it was lit. Then what is on the wall now, then the line, with whoever is next nearest
 the wall. Each card says what it is at its head, as
 the wall's card says *On wall*: **Next**, each its own colour (violet, orange, green, and
-yellow for any after) beside the wall's blue. (Until 2026-10-11 the cards carried a number
+yellow for any after) beside the wall's blue. A Next card is only as wide as its route's name
+(a long name still stops at the old width and ends in dots), and History has its count under
+the word, so more of the line fits on the screen (2026-11-23). (Until 2026-10-11 the cards carried a number
 and one band under them said *Next up*; until 2026-11-08 they said *Up next*, *Up next 2*
 and so on, and the panel ran down the left of the board, the wall at its foot.)
 
