@@ -1168,13 +1168,14 @@ on another hold set, does not open on the yellow 2016 board for a moment.
 
 `docs/board-2024-ply.jpg` is the 2024 set on the same ground, and it is what a phone on that
 set starts on (`plyFirst` in `BOARDS`; `mb-ply` is `1` for plywood, empty for the set's own
-picture, and not there at all until a phone has said). Nothing was fetched to make it: the
-holds are lifted off the flat yellow of `board-2024.png` itself. Each hold's own colour is
-taken from inside it and carried out to its edge, and how much of an edge pixel is hold is
-how far it lies from the yellow towards that colour, so no yellow rim is left; the small
-gaps closed in by one hold are drawn as dark bolt holes, and a hole a finger goes through
-shows the board. It is in the same frame as the drawn picture, so the rings land where they
-did. The script and its working files are in the vault, with the 2016 ones.
+picture, and not there at all until a phone has said). Since 2026-12-07 both 2024 pictures are
+built from Moon's hold-set art at its own size, 650x1000 with real transparency (boardhang's
+`web/public/boards/moonboard2024/`: hold sets D, E and F and the three wooden sets), laid
+straight on: the yellow one on Moon's own letters and numbers, the plywood one on our ground,
+with each small clear screw hole a hold closes in drawn as a dark bolt hole. Before that the
+holds were lifted off a 450x692, 256-colour copy and scaled back up, which left the blue
+holds soft and grainy. The art is in the same frame as before, so the rings land where they
+did. The script (`mk2024-layers.py`) and the six layers are in the vault, with the 2016 ones.
 
 ## Benchmark data
 
