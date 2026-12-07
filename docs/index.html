@@ -2224,7 +2224,7 @@ if (MB_MOVED) throw new Error('Will\'s Wall has moved to ' + MB_NEW_HOME);
 const NUS  = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
 const NUS_RX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
 const NUS_TX = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
-const BUILD = '2026-12-07 21:50';        // bumped every deploy, shown bottom left
+const BUILD = '2026-12-07 21:51';        // bumped every deploy, shown bottom left
 const COLS = 11, ROWS = 18;
 /* Settled against the wall on 2026-08-26 and unchanged since, so these are
    constants rather than controls - the pickers were calibration scaffolding.
@@ -4873,10 +4873,10 @@ function gradeBarFor(r){
   return gradeBarOf(r);
 }
 function rsOwnsRow(){ try{ return RS.on && rsWallWant; }catch(e){ return false; } }      // (asked before the session's own lines have run: no)
-/* Row 1's lights, in the order they come on: K1 leftwards, missing D1 and A1, whose holds sit over their lights on the
-   wall (Will, 2026-12-07: "The holds block the lights on a1 and d1"). Nine at most, so the lights that can be seen
-   always count true. */
-const ROW1_COLS = [11, 10, 9, 8, 7, 6, 5, 3, 2];          // K J I H G F E, C B
+/* Row 1's lights, in the order they come on: K1 leftwards to B1, never A1, whose hold sits over its light on the wall
+   (Will, 2026-12-07: "The holds block the lights on a1 and d1", then "You can keep it used d1"). Ten at most, so the
+   lights that can be seen always count true. */
+const ROW1_COLS = [11, 10, 9, 8, 7, 6, 5, 4, 3, 2];       // K to B
 function rsRowCells(n){ const c = {}; for (let i = 0; i < Math.min(n, ROW1_COLS.length); i++) c[ROW1_COLS[i] + ',1'] = RS_WALL_TAG; return c; }   // as the grade is
 /* Row 1 is free on every 2016 benchmark. The Masters 2019 and 2024 sets have a hold at every spot of it, and their
    routes use them (45 of the 2024 set's at 40 degrees), so there a green or blue light on row 1 would read as a start
@@ -4891,7 +4891,7 @@ function gradeBarOf(r){                // the grade's own lights, whatever a ses
   // One light per V-grade: five green takes you to V5, two blue to V7, red above; all red where row 1 has holds.
   // From K1 leftwards since 2026-12-07 (Will: "The grade lights... start from the right side of the wall instead of the
   // left. There is an issue with the left side"); from A1 rightwards until then. The rest count on row 1 does the same.
-  const free = GRADE_ROW_FREE[r.board], lights = Math.min(VGRADE[r.grade], ROW1_COLS.length);   // V9 and up show nine
+  const free = GRADE_ROW_FREE[r.board], lights = Math.min(VGRADE[r.grade], ROW1_COLS.length);   // V10 and up show ten
   for (let i = 0; i < lights; i++)
     cells[ROW1_COLS[i] + ',1'] = !free ? 'E' : i < 5 ? 'S' : (i < 7 ? 'P' : 'E');
   return cells;
