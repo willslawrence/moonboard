@@ -282,8 +282,8 @@ down its left edge under the corner button, with nothing behind them.
 down on the wall**, off unless turned on and kept by the phone (`mb-rest-wall`); what it
 does is behind the i beside it. While a session with it on is running, row 1 of the wall is the count's: the grade is not shown there, and a
 route that is up with its grade when the session starts goes up again without it. When a
-rest begins the wall gets a red light on row 1 for each minute left, from A1 (eleven at
-most), and the picture shows the same; a minute on, one fewer, one write each time. Five
+rest begins the wall gets a red light on row 1 for each minute left, from K1 leftwards (eleven at
+most; from A1 until 2026-12-07), and the picture shows the same; a minute on, one fewer, one write each time. Five
 seconds before the rest is up the wall spells **S, T, A, R, T**, a big green letter at a
 time, then the rim flashes twice and the route is put back as it was, with nothing on row 1.
 The phone pings and flashes as before.
@@ -486,7 +486,8 @@ climbing"):
 - **Lighting the wall**
   - **Light a route as soon as I open it**, off unless a phone turns it on.
   - **Show the grade on the bottom row**. Row 1 carries no holds on any 2016 benchmark, so
-    it reads out the grade from A1 onward, one light per V-grade: five green up to V5, two
+    it reads out the grade from K1 leftwards (from A1 until 2026-12-07, when the left end of
+    the row gave trouble), one light per V-grade: five green up to V5, two
     blue for V6–V7, red from V8. On the 2019 and 2024 sets a few routes use row 1, and the
     meter is left off for those.
   - **Show the "Show 2nd route" button**, for this phone only, off unless a phone turns it
