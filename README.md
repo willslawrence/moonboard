@@ -897,14 +897,21 @@ strip over the board, puts your name down with the problem that is open, and the
 change. One spot each: tap it on another problem and you keep your place with that one
 instead; tap **In line** to give the place up.
 
-After it the strip reads left to right in time order. A **History** button, folded until it
-is tapped, opens the problems that have been up this session; each is there once, however
-often it was lit. Then what is on the wall now, then the line, with whoever is next nearest
-the wall. Each card says what it is at its head, as
+After it comes what is on the wall now, then the line, with whoever is next nearest the
+wall. Each card says what it is at its head, as
 the wall's card says *On wall*: **Next**, each its own colour (violet, orange, green, and
 yellow for any after) beside the wall's blue. A Next card is only as wide as its route's name
 (a long name still stops at the old width and ends in dots), and History has its count under
-the word, so more of the line fits on the screen (2026-11-23). (Until 2026-10-11 the cards carried a number
+the word, so more of the line fits on the screen (2026-11-23). The On wall card is sized the
+same way, 100px at most, where it was always 124px (2026-12-07).
+
+**History** stands at the strip's right-hand end and stays at the screen's edge while the
+strip scrolls (2026-12-07). Folded until it is tapped, it holds the problems that have been
+up this session, each there once however often it was lit, laid out past it: the latest
+first, the older ones on to the right. Tapping it glides the strip over so History stands at
+the left with the latest beside it; tapping it again folds them and glides back to the start.
+(Until then History came first after Next up, the oldest first so the latest sat nearest the
+wall.) (Until 2026-10-11 the cards carried a number
 and one band under them said *Next up*; until 2026-11-08 they said *Up next*, *Up next 2*
 and so on, and the panel ran down the left of the board, the wall at its foot.)
 
