@@ -1194,12 +1194,17 @@ inlined into the page so it works with no network at the wall:
 | MoonBoard 2016 | 40° | 572 |
 | Masters 2019 | 40° | 418 |
 | Masters 2019 | 25° | 122 |
-| MoonBoard 2024 | 40° | 427 |
-| MoonBoard 2024 | 25° | 41 |
+| MoonBoard 2024 | 40° | 479 |
+| MoonBoard 2024 | 25° | 42 |
 
 They come from the boardsesh catalog by way of boardhang's `catalog-data` (MIT). The 2016
 rows keep the ids they have always had, because the crew's logbook points at them, and a
-benchmark Moon has since retired is kept by name so an old logbook row still reads.
+benchmark Moon has since retired is kept by name so an old logbook row still reads. The 2024
+lists were brought up to boardhang's of 27 November 2026 on 2026-12-07 (Will: the Moon app
+had 42 V4 benchmarks at 40° and this page 37): 52 new at 40°, one at 25°, the repeats and
+stars of the rest refreshed, nothing else about them touched. A 2024 route's id is the first
+11 hex digits of its boardsesh id. The script, `refresh2024.py`, and the catalog files it
+read are in the vault (`moonboard-data/bench-refresh-2026-12-07/`).
 
 **The grade is the one the climbers voted for.** A benchmark is set at a grade, and everyone
 who climbs it then says what they think it is; Moon's app keeps that as the user grade, and
