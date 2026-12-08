@@ -1163,7 +1163,14 @@ and row numbers are printed on the photo. The wall artwork itself is Moon
 Climbing's — fine for a personal page, not for anything you ship.
 
 The 2019 and 2024 sets have drawn pictures, `board-2019.png` and `board-2024.png`, laid
-out on an even grid, so their rings are placed by row and column alone.
+out on an even grid, so their rings are placed by row and column alone. Since 2026-12-08 `board-2019.png` is full size too,
+650x1000, laid straight from Moon's hold-set art (boardhang's
+`web/public/boards/moonboardmasters2019/`, seven layers) on Moon's yellow; it was a
+450x692, 256-colour copy before. Script: `mk2019-layers.py` in the vault.
+
+The 2016 and Masters 2019 lists were checked against boardhang's catalog on 2026-12-08 and
+match it route for route (2016: 572; 2019: 418 at 40°, 122 at 25°), so only the 2024 lists
+changed.
 
 `docs/board-2016-ply.jpg` is the same 2016 holds on a ground of our own, for a phone that
 ticks **Show the board on plywood** in Settings (kept as `mb-ply`; Moon's picture is what
