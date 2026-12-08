@@ -1169,8 +1169,13 @@ out on an even grid, so their rings are placed by row and column alone. Since 20
 450x692, 256-colour copy before. Script: `mk2019-layers.py` in the vault.
 
 The 2016 and Masters 2019 lists were checked against boardhang's catalog on 2026-12-08 and
-match it route for route (2016: 572; 2019: 418 at 40°, 122 at 25°), so only the 2024 lists
-changed.
+match it route for route (2016: 572; 2019: 418 at 40°, 122 at 25°). Boardhang's 2016 and
+2019 files date from July, so the same day the page's lists were also checked against
+boardsesh's live feed (`onlyBenchmarks`), and the twelve benchmarks it flags that the page
+lacked went in: one on 2016, two on Masters 2019 at 40°, seven on 2024 at 40° and two at
+25° (`add-live.py` in the vault; a boardsesh hold is `p<n>r<role>`, n = (row-1)*11 + column,
+role 42 start, 43 hand, 44 finish). Masters 2019 at 25° was left as it is: boardsesh lists
+the 40° problems there, not Moon's own "… 25°" ones.
 
 `docs/board-2016-ply.jpg` is the same 2016 holds on a ground of our own, for a phone that
 ticks **Show the board on plywood** in Settings (kept as `mb-ply`; Moon's picture is what
@@ -1200,11 +1205,11 @@ inlined into the page so it works with no network at the wall:
 
 | Hold set | Angle | Benchmarks |
 |---|---|---|
-| MoonBoard 2016 | 40° | 572 |
-| Masters 2019 | 40° | 418 |
+| MoonBoard 2016 | 40° | 573 |
+| Masters 2019 | 40° | 420 |
 | Masters 2019 | 25° | 122 |
-| MoonBoard 2024 | 40° | 479 |
-| MoonBoard 2024 | 25° | 42 |
+| MoonBoard 2024 | 40° | 486 |
+| MoonBoard 2024 | 25° | 44 |
 
 They come from the boardsesh catalog by way of boardhang's `catalog-data` (MIT). The 2016
 rows keep the ids they have always had, because the crew's logbook points at them, and a
