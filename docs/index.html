@@ -1689,11 +1689,17 @@
     <div id="boardCol">
       <div id="focusCap"><button id="focusLight" aria-label="Light up Route" title="Light up Route" aria-pressed="false" hidden><span>&#128161;</span></button><b></b><span class="gd" hidden></span><span class="sp"></span></div>
       <div id="board">
-        <img src="board-2016.png" alt="MoonBoard 2016 wall" width="450" height="692">
+        <img alt="MoonBoard wall" width="450" height="692">
         <script>
-          // The picture this phone last showed, put back before anything is painted. Which hold
-          // set is up, and whether this phone asked for plywood, are only read further down.
-          try{ var mbPic = localStorage.getItem('mb-pic'); if (mbPic && mbPic !== 'board-2016.png' && /^board-[a-z0-9-]+\.(png|jpg)$/.test(mbPic)) document.currentScript.previousElementSibling.src = mbPic; }catch(e){}
+          // The picture this phone last showed, put back before anything is painted (the 2016 board's on a phone that has
+          // shown none). Which hold set is up, and whether this phone asked for plywood, are only read further down.
+          // The picture is named only here, not in the tag: a picture in the tag is fetched before this line can change
+          // it, so every phone on another hold set fetched the 2016 one for nothing (2026-12-10).
+          (function(){
+            var im = document.currentScript.previousElementSibling, pic = 'board-2016.png';
+            try{ var mbPic = localStorage.getItem('mb-pic'); if (mbPic && /^board-[a-z0-9-]+\.(png|jpg)$/.test(mbPic)) pic = mbPic; }catch(e){}
+            im.src = pic;
+          })();
           document.currentScript.remove();
         </script>
         <div id="marks"></div>
@@ -2224,7 +2230,7 @@ if (MB_MOVED) throw new Error('Will\'s Wall has moved to ' + MB_NEW_HOME);
 const NUS  = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
 const NUS_RX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
 const NUS_TX = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
-const BUILD = '2026-12-08 10:16';        // bumped every deploy, shown bottom left
+const BUILD = '2026-12-10 16:42';        // bumped every deploy, shown bottom left
 const COLS = 11, ROWS = 18;
 /* Settled against the wall on 2026-08-26 and unchanged since, so these are
    constants rather than controls - the pickers were calibration scaffolding.
@@ -4138,6 +4144,7 @@ function faceIn(text, last){
   return hit.length ? hit[last ? hit.length - 1 : 0] : '';
 }
 function chipFor(name){
+  name = String(name || '?');            // (an empty name in the data threw here, and took the whole list with it)
   if (faces[name]) return faces[name];
   const memo = chipFor.memo || (chipFor.memo = new Map());      // what a name gives, worked out once: a long list draws hundreds
   if (!memo.has(name)) memo.set(name, faceIn(name) || name[0].toUpperCase());
@@ -4146,6 +4153,7 @@ function chipFor(name){
 /* A climber's circle on the page: their first letter on their colour, or their emoji with nothing behind it (Will,
    2026-10-19: "Can you remove the circle behind the emoji"), drawn larger to fill the circle's room. */
 function chipPaint(el, name){
+  name = String(name || '?');
   const t = chipFor(name), em = t !== name[0].toUpperCase();
   el.textContent = t;
   el.style.background = em ? '' : personColor(name);
@@ -4201,7 +4209,7 @@ async function wallBoardPull(){
   if (atHome() || !room) return;
   wallBoardAt = Date.now();
   try{
-    const d = await (await fetch(BOARD_API + '?room=' + encodeURIComponent(room), { cache: 'no-store' })).json();
+    const d = await (await fetchT(BOARD_API + '?room=' + encodeURIComponent(room), { cache: 'no-store' }, 10000)).json();
     if (room === relayRoom() && !atHome() && d && d.board) setBoard(d.board, true);     // not if the code changed meanwhile
   }catch(e){ log('hold set for this MoonBoard: out of reach (' + e.message + ')'); }
 }
@@ -4235,26 +4243,56 @@ function applyLists(data){
   c4Rank();
   snRank();
   if (page === 'book') ptsRank();
-  renderResults();
+  renderSoon();
   paintBar();
+}
+
+/* fetch, with a deadline (2026-12-10). On a stalled connection a phone otherwise waits a minute or more for an answer
+   that is not coming: a look at the wall, a logged go, a light-up. The deadline covers the wait for the answer to
+   start; ms is how long that may be.
+   The relay's POSTs carry no Content-Type: JSON sent as plain text is a "simple" request, which a browser sends
+   straight away, where a JSON one to another site is first asked about (a preflight), one more trip across the world
+   before the wall lights or a go is saved. The relay reads the body as JSON whatever it is called. */
+function fetchT(url, opts, ms){
+  const c = window.AbortController ? new AbortController() : null;
+  const t = c ? setTimeout(() => c.abort(), ms || 10000) : 0;
+  return fetch(url, c ? Object.assign({}, opts, { signal: c.signal }) : opts).finally(() => clearTimeout(t));
 }
 
 async function listsCall(path, body){
   const logged = !!body && path.indexOf('/lists/log') === 0;
   if (logged) logStale();                 // the log page's copy is out of date now
   try{
-    const r = await fetch(LISTS_API + path, body ? {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+    const r = await fetchT(LISTS_API + path, body ? {
+      method: 'POST',
       body: JSON.stringify(body),
-    } : undefined);
+    } : undefined, body ? 20000 : 12000);
     const d = await r.json();
     if (d.error){ log('tick list: ' + d.error); return false; }
-    applyLists(d);
+    // an answer without the crew's names is not the lists: taking it would empty the name picker, and with it who
+    // this phone climbs as (2026-12-10)
+    if (!Array.isArray(d.people)){ log('tick list: an answer without the names, left alone.'); return false; }
     // logged from the log page: its rows are a line short until asked again. Anything
     // asked for while this was on its way may have missed it, so that goes as well.
-    if (logged){ logStale(); if (page === 'log') paintLogPage(); }
+    // (Before the lists are drawn: drawing them asks for the log, and that ask is the fresh one. After, it threw
+    // that ask away and the log was fetched twice.)
+    if (logged) logStale();
+    applyLists(d);
+    listsKeep(d);
+    if (logged && page === 'log') paintLogPage();
     return true;
   }catch(e){ log('tick list unreachable: ' + e.message); return false; }
+}
+
+/* The crew's lists as they last came, kept on the phone (2026-12-10): the page shows them the moment it opens, with
+   who has sent what, instead of waiting for the relay, and still has them when the network does not answer. What
+   the relay says next replaces them. */
+function listsKeep(d){ try{ localStorage.setItem('mb-lists', JSON.stringify(d)); }catch(e){} }
+function listsKept(){
+  try{
+    const d = JSON.parse(localStorage.getItem('mb-lists') || 'null');
+    if (d && Array.isArray(d.people)){ applyLists(d); listsAt = 0; }      // (listsAt 0: still asked for when the page comes back)
+  }catch(e){}
 }
 
 function fillWho(){
@@ -4301,7 +4339,7 @@ const FACE_PICKS = ('🧗 💪 🔥 ⚡ 🚀 🏔️ 🪨 🌙 🦎 🐒 🦍 �
 async function facesPull(){
   facesAt = Date.now();
   try{
-    const d = await (await fetch(FACES_API, { cache: 'no-store' })).json();
+    const d = await (await fetchT(FACES_API, { cache: 'no-store' }, 10000)).json();
     if (d && d.faces) facesTake(d.faces);
   }catch(e){}                                  // off the site (a copy of the page): letters, as before
 }
@@ -4310,7 +4348,7 @@ function facesTake(f){
   faces = f && typeof f === 'object' ? f : {};
   if (JSON.stringify(faces) === was) return;
   stackSig = '';                               // the line's cards are drawn again only when what is on them changes
-  renderResults(); paintBar(); paintWall(); faceRow();
+  renderSoon(); paintBar(); paintWall(); faceRow();
   if (page === 'log') paintLogPage();
   if (!$('facePanel').hidden) faceGrid();
 }
@@ -4321,7 +4359,7 @@ function facesTake(f){
 const WORDS_API = '/api/w/moon';
 async function wordsPull(){
   wordsAt = Date.now();
-  try{ wordsTake(await (await fetch(WORDS_API, { cache: 'no-store' })).json()); }
+  try{ wordsTake(await (await fetchT(WORDS_API, { cache: 'no-store' }, 10000)).json()); }
   catch(e){}                                   // off the site (a copy of the page): none to show
 }
 function wordsTake(d){
@@ -4330,7 +4368,7 @@ function wordsTake(d){
   rates = d.rates;
   if (JSON.stringify(rates) !== was) wordsPaint();
 }
-function wordsPaint(){ renderResults(); paintLogNow(); }
+function wordsPaint(){ renderSoon(); paintLogNow(); }
 async function wordSay(path, body){
   const r = await fetch(WORDS_API + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const d = await r.json();
@@ -4360,7 +4398,7 @@ async function cmtsPull(){
   const who = meNow();
   if (who !== cmtsFor){ cmts = {}; cmtsFor = who; }
   if (!who) return;
-  try{ const d = await (await fetch(WORDS_API + '/comments?person=' + encodeURIComponent(who), { cache: 'no-store' })).json(); if (who === cmtsFor) cmtsTake(d); }
+  try{ const d = await (await fetchT(WORDS_API + '/comments?person=' + encodeURIComponent(who), { cache: 'no-store' }, 10000)).json(); if (who === cmtsFor) cmtsTake(d); }
   catch(e){}                                   // none to show, until the page next asks
 }
 function cmtsTake(d){
@@ -4812,13 +4850,20 @@ function goesMap(){
         (map.get(id) || map.set(id, []).get(id)).push(shown(e));
       });
       myGoes = { me, gen, map, busy: false };
-      if (meNow() === me) renderResults();
+      if (meNow() === me) renderSoon();
     }, () => { myGoes.busy = false; });
   }
   return myGoes.me === me ? myGoes.map : new Map();      // somebody else's goes are never shown while yours load
 }
+/* An answer from the network (the lists, the faces, the ratings, your goes) draws the list at the next frame, not
+   at once: at opening four of them land within moments of each other, and the list was drawn for each (2026-12-10). */
+let renderDue = 0;
+function renderSoon(){ if (!renderDue) renderDue = requestAnimationFrame(() => { renderDue = 0; renderResults(); }); }
 function renderResults(){
-  paintGradeSlide();                     // whatever changed From or To, the two dots follow
+  if (renderDue){ cancelAnimationFrame(renderDue); renderDue = 0; }
+  // whatever changed From or To, the two dots follow. Only while the filters are open: it measures the page, which
+  // costs a layout of everything each time, and showFilters paints it as they open (2026-12-10).
+  if (!$('filters').hidden) paintGradeSlide();
   paintChips();                          // ...and the two small boxes say what Sent and Sort are set to
   paintRivalChip();
   const hits = filtered();
@@ -4834,6 +4879,7 @@ function renderResults(){
   hits.slice(0, limit).forEach(r => {
     const row = document.createElement('div');
     row.className = 'rt' + (r === current ? ' sel' : '');
+    row.dataset.id = r.id;
     row.innerHTML = '<div class="nm"><b></b><span></span></div>' +
                     '<div class="rside"><div class="gd"></div><div class="who"></div></div>' +
                     '<div class="chev">\u203a</div>';
@@ -5081,6 +5127,16 @@ function paintWall(){
 
 /* look: open it on this phone without lighting it - for jumping to what is
    already on the wall, where a send would only put your name on someone else's pick. */
+/* A pick changes which row is marked and nothing else in the list, so only the mark moves; the list is drawn again
+   only when the row is not drawn yet, further down than it has been shown (2026-12-10: every swipe across the board
+   drew every row shown again, hundreds after a scroll to the end). */
+function selRow(){
+  const box = $('results');
+  const want = current ? box.querySelector('.rt[data-id="' + current.id + '"]') : null;
+  if (current && !want && lastHits.indexOf(current) >= 0) return renderResults();
+  box.querySelectorAll('.rt.sel').forEach(x => { if (x !== want) x.classList.remove('sel'); });
+  if (want) want.classList.add('sel');
+}
 function loadRoute(r, look){
   introToken++;                          // a pick beats the intro
   for (const k in state) delete state[k];
@@ -5091,7 +5147,7 @@ function loadRoute(r, look){
   applyGradeBar();
   paint();
   showName = true;
-  renderResults();
+  selRow();
   showQ();
   $('send').disabled = !canSend();
   paintBar();
@@ -5245,8 +5301,13 @@ function wallState(){
 }
 
 let peekAt = 0;
+/* One look at a time, each with a deadline (2026-12-10): on a stalled connection the looks had piled up, and a late
+   answer could put an older route back on the screen as the one on the wall. And two looks in a row with no answer
+   mean this phone cannot tell what the wall is doing: it stops saying Connected or Via relay, and Connect comes back
+   (for the phone's own Bluetooth, which works without the internet). The next answer puts it all back. */
+let peekBusy = false, peekFails = 0;
 async function relayPeek(){
-  if (document.visibilityState !== 'visible') return;
+  if (document.visibilityState !== 'visible' || peekBusy) return;
   const room = relayRoom();
   if (!room){
     setLine(null);
@@ -5254,8 +5315,10 @@ async function relayPeek(){
     bridgeLive = null; setWallNow(null); return wallState();
   }
   peekAt = Date.now();
+  peekBusy = true;
   try{
-    const d = await (await fetch('https://' + RELAY_HOST + '/status?room=' + encodeURIComponent(room))).json();
+    const d = await (await fetchT('https://' + RELAY_HOST + '/status?room=' + encodeURIComponent(room), undefined, 8000)).json();
+    peekFails = 0;
     if (typeof d.bridges !== 'number' || room !== relayRoom()) return;
     // The line and tonight's routes are everyone's, the phone at the wall included.
     setLine(d);
@@ -5269,7 +5332,12 @@ async function relayPeek(){
     // The Pi, if this room has one (a relay that predates it says nothing, and null hides it all).
     piSet(d.pi || null, bridgeLive);
     wallState();
-  }catch(e){}
+  }catch(e){
+    if (++peekFails >= 2 && !rx && (bridgeLive !== null || piNow)){
+      bridgeLive = null; piSet(null, false); wallState();
+      log('relay: no answer — the wall’s state is unknown until it answers again.');
+    }
+  }finally{ peekBusy = false; }
 }
 /* Every 20 seconds is enough to know whether the wall is reachable. Seeing what
    someone just lit wants to be quicker than that, so while a phone is bridging -
@@ -5286,11 +5354,10 @@ async function relaySend(str, quiet, meta, again){
   const room = relayRoom();
   if (!quiet) log('→ relay  ' + str);
   try{
-    const r = await fetch('https://' + RELAY_HOST + '/send?room=' + encodeURIComponent(room), {
+    const r = await fetchT('https://' + RELAY_HOST + '/send?room=' + encodeURIComponent(room), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ payload: str, now: meta || null }),
-    });
+    }, 15000);                              // (the relay waits up to 8 s for the wall to say it is lit)
     const d = await r.json();
     /* Nobody at the wall, but the Pi can be: wake it, and light this the moment it
        has the wall. A climber who taps Light up Route wants the wall lit, not to be
@@ -5604,11 +5671,10 @@ async function lineCall(body){
   const room = relayRoom();
   if (!room) return;
   try{
-    const d = await (await fetch('https://' + RELAY_HOST + '/line?room=' + encodeURIComponent(room), {
+    const d = await (await fetchT('https://' + RELAY_HOST + '/line?room=' + encodeURIComponent(room), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
-    })).json();
+    }, 12000)).json();
     if (d.error) return log('line: ' + d.error);
     if (room === relayRoom()) setLine(d);
   }catch(e){ log('line unreachable: ' + e.message); }
@@ -5790,6 +5856,18 @@ function openRelay(room){
   ws.onerror = () => relayState('relay error');
 }
 
+/* Back in sight, or back online: a phone sharing the wall whose line to the relay dropped joins again now, not when
+   its next try comes round (up to 30 s later), and every phone looks at the wall again (2026-12-10). */
+function relayMend(){
+  if (!relayWant || (relayWS && relayWS.readyState < 2)) return;      // (0 connecting, 1 open)
+  const room = relayRoom();
+  if (!room) return;
+  relayTries = 0;
+  openRelay(room);
+}
+addEventListener('online', () => { relayMend(); relayPeek(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') relayMend(); });
+
 function relayDisconnect(){
   relayWant = false;
   if (relayWS) { try{ relayWS.close(); }catch(e){} }
@@ -5871,14 +5949,18 @@ async function piWake(then){
   piAsked = Date.now(); piHeard = false; piNote = null;
   connWait('pi');
   bridgeSeen = null;                      // not lost - on its way
+  const before = piNow;
   piNow = Object.assign({}, piNow, { state: 'waking' });
   wallState();
   log('asking the Pi to take the wall …');
   try{
-    const d = await (await fetch('https://' + RELAY_HOST + '/pi/wake?room=' + encodeURIComponent(room), {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })).json();
+    const d = await (await fetchT('https://' + RELAY_HOST + '/pi/wake?room=' + encodeURIComponent(room), {
+      method: 'POST', body: '{}' }, 12000)).json();
     if (d.error){ log('Pi: ' + d.error); piAsked = 0; piThen = null; piNow = d.pi || null; }
-  }catch(e){ log('Pi unreachable: ' + e.message); piAsked = 0; piThen = null; }
+  }catch(e){
+    log('Pi unreachable: ' + e.message); piAsked = 0; piThen = null;
+    piNow = before;                       // not waking after all: Connect is not left saying Connecting… (2026-12-10)
+  }
   wallState();
   peekSoon();
 }
@@ -5909,8 +5991,8 @@ async function piSleep(){
   const room = relayRoom();
   if (!room || !piNow) return;
   try{
-    const d = await (await fetch('https://' + RELAY_HOST + '/pi/sleep?room=' + encodeURIComponent(room), {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })).json();
+    const d = await (await fetchT('https://' + RELAY_HOST + '/pi/sleep?room=' + encodeURIComponent(room), {
+      method: 'POST', body: '{}' }, 12000)).json();
     log(d.error ? 'Pi: ' + d.error : 'asked the Pi to let go of the wall.');
   }catch(e){ log('Pi unreachable: ' + e.message); }
   peekSoon();
@@ -6105,7 +6187,7 @@ async function myLog(me, fresh){
   if (!fresh && logAsk && logAsk.me === me) return logAsk.p;
   const gen = logGen;
   const p = (async () => {
-    const res = await fetch(LISTS_API + '/lists/log?limit=3000&person=' + encodeURIComponent(me));
+    const res = await fetchT(LISTS_API + '/lists/log?limit=3000&person=' + encodeURIComponent(me), undefined, 20000);
     const entries = (await res.json()).entries || [];
     if (gen === logGen) logCache = { me, t: Date.now(), entries };
     return entries;
@@ -6550,7 +6632,7 @@ async function importCsv(text){
   if (got.lines && got.examples === got.lines) return logNote('That file has only the example lines in it. Put lines of your own under them, with your name or nothing under Climber, and import it again.');
   if (!got.ready.length) return logNote(got.lines ? 'Nothing was imported. Left out: ' + csvLeft(got.left) + '.' : 'That file has the headings and no goes under them: nothing to import.', !!got.lines);
   importBusy = true; paintLogBtns();
-  const post = body => fetch(LISTS_API + '/lists/log/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json());
+  const post = body => fetch(LISTS_API + '/lists/log/import', { method: 'POST', body: JSON.stringify(body) }).then(r => r.json());
   const tz = -new Date().getTimezoneOffset();          // how far this phone's clock is ahead of UTC, in minutes
   /* Puts a list of lines to the relay, a piece at a time: asked only (dry) or for good, with the relay counting
      (count) or not. Says how many go in, which lines the relay leaves out, and whether that relay counts. */
@@ -6739,7 +6821,7 @@ function betaReset(){
 }
 async function betaFetch(id){
   try{
-    const d = await (await fetch(LISTS_API + '/lists/beta?id=' + id)).json();
+    const d = await (await fetchT(LISTS_API + '/lists/beta?id=' + id, undefined, 12000)).json();
     if (current && current.id === id){ beta = d.beta || null; paintBeta(); }
   }catch(e){}
 }
@@ -7050,8 +7132,8 @@ async function betaSave(){
   const me = meNow(); if (!me || !current) return;
   const id = current.id, moves = betaDraft;
   try{
-    const d = await (await fetch(LISTS_API + '/lists/beta', { method: 'POST',
-      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, person: me, moves }) })).json();
+    const d = await (await fetchT(LISTS_API + '/lists/beta', { method: 'POST',
+      body: JSON.stringify({ id, person: me, moves }) }, 15000)).json();
     if (d.error){ log('beta: ' + d.error); $('betaCap').textContent = 'Could not save — ' + d.error; return; }
     applyLists(d);
     if (current && current.id === id){
@@ -8642,7 +8724,7 @@ async function crewFeed(me, mine){
   const box = $('lpFeed');
   try{
     if (!crewCache || Date.now() - crewCache.t > 60000){
-      const res = await fetch(LISTS_API + '/lists/log?limit=300');
+      const res = await fetchT(LISTS_API + '/lists/log?limit=300', undefined, 15000);
       crewCache = { t: Date.now(), entries: (await res.json()).entries || [] };
     }
   }catch(e){ if (mine === lpFor){ box.innerHTML = ''; $('lpFeedCard').hidden = true; } return; }
@@ -9865,7 +9947,7 @@ function paintGradeSlide(held){
     $(low ? 'gmin' : 'gmax').value = v;
     saveView(); renderResults(); markFilters();
   });
-  window.addEventListener('resize', () => paintGradeSlide());      // the words over the dots are placed in pixels
+  window.addEventListener('resize', () => { if (!$('filters').hidden) paintGradeSlide(); });      // the words over the dots are placed in pixels
 })();
 
 /* The panel is collapsed most of the time, so the button carries a mark when
@@ -10444,6 +10526,7 @@ try{
 }catch(e){}
 meMirror();
 renderResults();
+listsKept();
 listsCall('/lists');
 facesPull();
 wordsPull();
@@ -10480,8 +10563,9 @@ else log('ready. Power the box, force-quit the MoonBoard app, then Connect.');
    someone connects the wall" (Settings, Notifications) signs up for web push with its room and climber's name; the
    phone that gets the wall tells the site (connAnnounce), and the site (store/push.js) pings every other signed-up
    phone in that room, but none of the same climber's and none more than once in 2 hours. The service worker
-   (sw.js) is only for showing them: it is registered on this phone only once the switch is on, and keeps no copy
-   of the site. On an iPhone, push works only in the app opened from its Home Screen icon. */
+   (sw.js) shows them. Since 2026-12-10 it is registered on every phone (see the foot of the page), because it also
+   keeps a copy of the pages for when the network does not answer. On an iPhone, push works only in the app opened
+   from its Home Screen icon. */
 const pushOk = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && location.protocol === 'https:';
 const pushOn = () => { try{ return localStorage.getItem('mb-push') === '1'; }catch(e){ return false; } };
 const b64uBytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
@@ -10622,6 +10706,13 @@ function clearBadge() {
 }
 clearBadge();
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') clearBadge(); });
+
+/* The service worker on every phone (2026-12-10; it had been only on phones with the alerts on): it keeps a copy of
+   the pages and pictures, so the app still opens when the network does not answer (Will, that day: "the phone said
+   server did not respond"). The network still comes first; see sw.js. Registered once the page has loaded, so that
+   it is never in the way of opening. */
+if ('serviceWorker' in navigator && location.protocol === 'https:')
+  addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 </script>
 </body>
 </html>

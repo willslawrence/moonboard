@@ -1326,7 +1326,7 @@
      { v: 'overhang', x: .42, y: .13, r: 'h' }   a spot nobody has outlined yet, as a point on a picture
    A volume is a hold, each edge of a wooden volume is a hold, and a hold bolted to a volume
    is a hold: they are all entries on the map, and a tap picks the smallest one under it. */
-const BUILD = '2026-11-09 11:42';
+const BUILD = '2026-12-10 16:42';
 const WALL = 'sun';
 const API = '/api/w/' + WALL;
 const CREW = 'https://moonboard-relay.willslawrence.workers.dev/lists';   // where the crew's names are, for the first visit
@@ -1382,30 +1382,59 @@ let myLog = [], crewLog = [], logAt = 0, mine = [];     // mine: what this phone
 let lookFor = null;                                     // a route opened from the log page's list, for the board to look at
 
 /* ---------- the store ---------- */
+/* fetch, with a deadline (2026-12-10): on a stalled connection a refresh or a logged go otherwise waits a minute or
+   more for an answer that is not coming. ms covers the wait for the answer to start. */
+function fetchT(url, opts, ms){
+  const c = window.AbortController ? new AbortController() : null;
+  const t = c ? setTimeout(() => c.abort(), ms || 10000) : 0;
+  return fetch(url, c ? Object.assign({}, opts, { signal: c.signal }) : opts).finally(() => clearTimeout(t));
+}
 async function call(path, body){
-  const r = await fetch(API + path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : undefined);
-  const d = await r.json();
-  if (!r.ok) throw new Error(d.error || 'the store said no');
+  const r = await fetchT(API + path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : undefined, body ? 20000 : 12000);
+  // (an answer that is not JSON, such as the host's own error page, says so in words, not as a parsing error)
+  const d = await r.json().catch(() => null);
+  if (!r.ok || !d) throw new Error((d && d.error) || (r.ok ? 'the store said no' : 'the store said ' + r.status));
   return d;
 }
+let lastSeen = '';                           // the last refresh's answer, as text (see refresh)
+let takeN = 0;                               // answers taken: a refresh that a write overtook is not taken (see refresh)
 function take(d){
   if (!d || !Array.isArray(d.routes)) return;
+  takeN++; lastSeen = '';                    // (what is shown is no longer the last refresh's: the next one is drawn)
   snap = { people: d.people || [], routes: d.routes, stats: d.stats || {}, fixes: d.fixes || [], faces: d.faces || snap.faces || {}, rates: d.rates || {} };
   relive();
   ls.set('sb-snap-' + WALL, JSON.stringify(snap));
   paintAll();
 }
 let wasOffline = false;
-async function refresh(){
-  try{ take(await call('')); wasOffline = false; }
-  catch(e){ if (!wasOffline) toast('Cannot reach the wall just now. Showing what this phone last saw.', true); wasOffline = true; }
+/* One refresh at a time (2026-12-10). An answer that a write overtook on its way is dropped: the write's own answer is
+   newer, and the stats it would have put back are what the next send is worked out from. And an answer the same as
+   the last one is not drawn again. */
+let refreshing = null;
+function refresh(){
+  if (refreshing) return refreshing;
+  refreshing = (async () => {
+    const n = takeN;
+    try{
+      const d = await call('');
+      wasOffline = false;
+      if (takeN !== n) return;
+      const seen = JSON.stringify(d);
+      if (seen === lastSeen) return;
+      take(d);
+      lastSeen = seen;
+    }
+    catch(e){ if (!wasOffline) toast('Cannot reach the wall just now. Showing what this phone last saw.', true); wasOffline = true; }
+    finally{ refreshing = null; }
+  })();
+  return refreshing;
 }
 /* The first time anyone opens the Sun board it has no names. The people who climb it are
    the people who climb the MoonBoard, so their names are brought across, once. */
 async function seedCrew(){
   if (WALL !== 'sun' || snap.people.length || ls.get('sb-seeded')) return;
   try{
-    const crew = (await (await fetch(CREW)).json()).people || [];
+    const crew = (await (await fetchT(CREW, undefined, 12000)).json()).people || [];
     for (const name of crew) take(await call('/person', { name }));
     ls.set('sb-seeded', '1');
   }catch(e){}
@@ -1544,7 +1573,7 @@ async function faceOpen(){
   $('faceType').value = '';
   faceGrid();
   showSheet('faceSheet');
-  try{ const d = await (await fetch(FACES, { cache: 'no-store' })).json(); if (d && d.faces) facesTake(d.faces); }catch(e){}     // what the others have chosen since the last refresh
+  try{ const d = await (await fetchT(FACES, { cache: 'no-store' }, 10000)).json(); if (d && d.faces) facesTake(d.faces); }catch(e){}     // what the others have chosen since the last refresh
 }
 async function facePick(g){                    // '' for the letter again
   if (!me) return;
@@ -3404,7 +3433,7 @@ $('lpRate').onclick = async e => {
   if (next) mine0[r.id] = next; else delete mine0[r.id];
   paintAll();
   try{ take(await call('/rate', { person: me, route: r.id, rate: next })); }
-  catch(err){ toast('Could not keep that just now: ' + err.message, true); refresh(); }
+  catch(err){ toast('Could not keep that just now: ' + err.message, true); lastSeen = ''; refresh(); }      // (lastSeen: the word shown at once goes again)
 };
 
 /* ---------- comments ----------
@@ -4685,23 +4714,35 @@ $('ver').textContent = 'build ' + BUILD;
 
 /* ---------- start ---------- */
 fillFilters(); fillGrades();
-try{ const kept = JSON.parse(ls.get('sb-snap-' + WALL) || 'null'); if (kept && Array.isArray(kept.routes)) snap = Object.assign({ fixes: [] }, kept); }catch(e){}
-paintMe();
-(async () => {
-  try{ loadWall(await (await fetch('wall.json')).json()); }
+// (a kept copy without its names would stop the page at paintMe, before anything else had run: so both are asked for)
+try{ const kept = JSON.parse(ls.get('sb-snap-' + WALL) || 'null'); if (kept && Array.isArray(kept.routes) && Array.isArray(kept.people)) snap = Object.assign({ fixes: [] }, kept); }catch(e){}
+try{ paintMe(); }catch(e){}
+/* The start: the routes are asked for at the same time as the wall's pictures, not after them; and if the pictures do
+   not load, the start runs again when the page comes back into sight, instead of the page staying blank until it is
+   opened again (2026-12-10). */
+let starting = false;
+async function start(){
+  if (wall || starting) return;
+  starting = true;
+  const fresh = refresh();
+  try{ loadWall(await (await fetchT('wall.json', undefined, 15000)).json()); }
   catch(e){
+    starting = false;
     ls.set('mb-wall', 'moon');            // next time the app opens on the MoonBoard, which does not need this
     $('picNote').textContent = 'The wall’s pictures did not load. Check the connection and open the page again.'; return;
   }
+  $('picNote').textContent = '';
   ls.set('mb-wall', 'sun');
   $('ver').textContent = 'build ' + BUILD + ' · the map of holds is revision ' + wall.rev + ', ' + wall.holds.length + ' holds';
   setView(turnView().key);
   showPage('board'); paintAll();
-  await refresh();
+  await fresh;
   clockBack();
   await seedCrew();
   await knowMe();
-})();
+}
+start();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !wall) start(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && wall){ refresh(); cmtsPull(); if (timing && !timing.t1) awake(true); } });
 /* Ask again every minute while the page is being looked at; three times as often while the map is
    being fixed, when two people at the wall may be at it together. */
@@ -4827,6 +4868,11 @@ function clearBadge() {
 }
 clearBadge();
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') clearBadge(); });
+
+/* The service worker on every phone (2026-12-10), as on the MoonBoard's page: it keeps a copy of the pages and
+   pictures, so the app still opens when the network does not answer. The network still comes first; see sw.js. */
+if ('serviceWorker' in navigator && location.protocol === 'https:')
+  addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 </script>
 </body>
 </html>
