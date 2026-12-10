@@ -236,7 +236,9 @@ export class Relay {
         // with again:true when it is only repeating itself after reconnecting
         if (m.type === "now") { this.setNow(m.payload, m.now, m.again === true); return; }
         if (m.type !== "result") return;
-        if (m.id && this.pending.has(m.id)) return this.pending.get(m.id)(m);
+        // An answer with an id is for that send only: one that comes after its send stopped waiting (late, or from a
+        // second bridge) is dropped, where it used to settle some other send with its ok or error (2026-12-10).
+        if (m.id) { const r = this.pending.get(m.id); if (r) r(m); return; }
         // Older bridges answer without an id - resolve the oldest waiter.
         const first = this.pending.keys().next();
         if (!first.done) this.pending.get(first.value)(m);
@@ -879,6 +881,19 @@ export class Lists {
   }
 }
 
+/* A Durable Object that throws (a deploy resetting it mid-request, "overloaded", a storage hiccup) made Cloudflare
+   answer with its own HTML error page, without CORS, so a phone saw only "Load failed". Now a read is tried once more
+   when Cloudflare says that is safe, and anything else gets a JSON answer the page can read (2026-12-10). */
+async function toObject(stub, request) {
+  try { return await stub.fetch(request); }
+  catch (e) {
+    if (request.method === "GET" && e && e.retryable && !e.overloaded) {
+      try { return await stub.fetch(request); } catch {}
+    }
+    return json({ error: "the relay is busy - try again" }, 503);
+  }
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === "OPTIONS") return new Response(null, { headers: CORS });
@@ -889,7 +904,7 @@ export default {
     }
 
     if (url.pathname === "/lists" || url.pathname.startsWith("/lists/")) {
-      return env.LISTS.get(env.LISTS.idFromName("v1")).fetch(request);
+      return toObject(env.LISTS.get(env.LISTS.idFromName("v1")), request);
     }
 
     const room = url.searchParams.get("room");
@@ -898,6 +913,6 @@ export default {
     }
 
     const id = env.RELAY.idFromName(room);
-    return env.RELAY.get(id).fetch(request);
+    return toObject(env.RELAY.get(id), request);
   },
 };
