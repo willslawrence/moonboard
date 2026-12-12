@@ -63,6 +63,7 @@ const NIGHT_GAP = 4 * 60 * 60 * 1000;       // this long with nothing lit and it
    Being forgotten that way is also why what the Pi last said is kept on the
    socket itself and nowhere in memory. */
 const PI_STATES = ["asleep", "waking", "holding"];
+const PI_QUIET = 100 * 1000;                // a Pi line silent this long is dead (the Pi pings every 30 s)
 
 export class Relay {
   constructor(state) {
@@ -168,6 +169,12 @@ export class Relay {
     for (const ws of this.state.getWebSockets("pi")) {
       if (ws.readyState !== 1) continue;
       const a = ws.deserializeAttachment() || {};
+      /* A line the Pi has said nothing on for 100 s is dead: it pings every 30 s. A Pi that loses its network does
+         not close its line, and the room went on offering it, so a phone waited on a wake that could never come
+         instead of being shown Connect (2026-12-12). */
+      let heard = Math.max(a.at || 0, a.t || 0);
+      try { const p = this.state.getWebSocketAutoResponseTimestamp(ws); if (p) heard = Math.max(heard, +p); } catch {}
+      if (Date.now() - heard > PI_QUIET) continue;
       if ((a.at || 0) > bestAt) { best = ws; bestAt = a.at || 0; }
     }
     return best;
@@ -289,8 +296,9 @@ export class Relay {
       const meta = cleanMeta(body.now);        // which problem and whose phone, if it said
       const msg = JSON.stringify({ type: "write", payload, id, now: meta });
       let sent = 0;
+      const targets = [];
       for (const ws of [...this.sockets]) {
-        try { ws.send(msg); sent++; } catch { this.drop(ws); }
+        try { ws.send(msg); sent++; targets.push(ws); } catch { this.drop(ws); }
       }
       if (sent === 0) return json({ error: "no bridge connected", bridges: 0 }, 409);
 
@@ -302,6 +310,19 @@ export class Relay {
       });
 
       if (!result) {
+        /* Every bridge that got it is a build that always answers, and none did in 8 s: they are gone without having
+           closed (a phone off the Wi-Fi, a Pi off the network), and the room was still counting them, so routes were
+           "lit" on a wall nobody held. They are let go, and the phone is told there is nobody at the wall, which wakes
+           the Pi and lights it there (2026-12-12). Only for a route: a game's frames can queue behind each other. */
+        const silent = targets.filter((ws) => this.sockets.has(ws));
+        if (meta && silent.length && silent.every((ws) => this.tells.has(ws))) {
+          for (const ws of silent) { this.drop(ws); try { ws.close(1011, "no answer"); } catch {} }
+          if (this.sockets.size === 0) {
+            return json({ error: "the wall did not answer - whoever held it has lost the connection",
+                          bridges: 0, pi: this.piInfo() }, 409);
+          }
+          return json({ error: "the wall did not answer", bridges: this.sockets.size }, 502);
+        }
         this.setNow(payload, meta);
         return json({ ok: true, bridges: sent, ack: false,
                       note: "bridge did not confirm - it may be on an older build" });
