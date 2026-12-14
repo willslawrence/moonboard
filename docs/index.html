@@ -1936,6 +1936,7 @@
     <div class="opt"><label for="auto">Light a route as soon as I open it</label><button type="button" class="tipBtn" aria-label="About: lighting a route as soon as it is opened" aria-expanded="false">i</button><span class="tipTxt">Off to begin with. On, a route goes up on the wall the moment you open it, with no need to press Light up Route. With several phones on one wall that can change what somebody else is half way up, so it is only for a phone that asks. For this phone only.</span><span class="sw"><input type="checkbox" role="switch" id="auto"><i></i></span></div>
     <div class="opt"><label for="gbar">Show the grade on the bottom row</label><button type="button" class="tipBtn" aria-label="About: the grade on the bottom row" aria-expanded="false">i</button><span class="tipTxt">Row 1, the bottom row, reads out the grade: from K1 leftwards, one light for each V-grade, ten at most (A1&rsquo;s hold covers its light). On the 2016 set, where row 1 has no holds, five are green up to V5, two blue for V6 and V7, red from V8. The Masters 2019 and 2024 sets have holds all along row 1, so there the lights are all red, and a hold of the route's own on row 1 keeps its green or blue.</span><span class="sw"><input type="checkbox" role="switch" id="gbar" checked><i></i></span></div>
     <div class="opt"><label for="nkChk">No kickboard: red bottom row</label><button type="button" class="tipBtn" aria-label="About: the red bottom row" aria-expanded="false">i</button><span class="tipTxt">For this phone only, and off to begin with: a trial. On a route Moon marks No kickboard (the red NO KICK tag beside its grade), every light on row 1 goes red when you light it, so nobody reaches for the kickboard. A hold of the route&rsquo;s own on row 1 keeps its green or blue. The grade lights give way on those routes.</span><span class="sw"><input type="checkbox" role="switch" id="nkChk"><i></i></span></div>
+    <div class="opt"><label for="haloChk">Light above and below each hold</label><button type="button" class="tipBtn" aria-label="About: lights above and below" aria-expanded="false">i</button><span class="tipTxt">For this phone only, and off to begin with: a trial. When you light a route, the light just above each of its holds and the one just below come on too, in the hold&rsquo;s colour, so a hold that hides its own light still shows. The top row has nothing above it, and nothing is added on row 1, which is the grade&rsquo;s. Where two holds share a light, a finish wins, then a start. A route up on its own goes up again when you turn this on or off; two routes at once and custom routes light as before.</span><span class="sw"><input type="checkbox" role="switch" id="haloChk"><i></i></span></div>
     <div class="opt"><label for="pairChk">Show the &ldquo;Show 2nd route&rdquo; button</label><button type="button" class="tipBtn" aria-label="About: the second route" aria-expanded="false">i</button><span class="tipTxt">For this phone only, and off to begin with. The button stands beside Light up Route and puts the open route up next to the one already on the wall, in a second colour. Two routes that somebody else puts up are shown as two either way.</span><span class="sw"><input type="checkbox" role="switch" id="pairChk"><i></i></span></div>
   </div>
 
@@ -2238,7 +2239,7 @@ if (MB_MOVED) throw new Error('Will\'s Wall has moved to ' + MB_NEW_HOME);
 const NUS  = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
 const NUS_RX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
 const NUS_TX = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
-const BUILD = '2026-12-14 20:22';        // bumped every deploy, shown bottom left
+const BUILD = '2026-12-14 20:31';        // bumped every deploy, shown bottom left
 const COLS = 11, ROWS = 18;
 /* Settled against the wall on 2026-08-26 and unchanged since, so these are
    constants rather than controls - the pickers were calibration scaffolding.
@@ -2350,9 +2351,34 @@ function payloadOf(cells){
    problem that is up beside it is not carried along - the bulb puts one problem up. */
 function buildPayload(withGrade){
   return payloadOf((withGrade === false)
-    ? Object.assign({}, state)
-    : Object.assign({}, gradeBarFor(current), state));   // a real hold always wins
+    ? withHalo(state)
+    : Object.assign({}, haloOf(state), gradeBarFor(current), state));   // a real hold always wins, and row 1's lights beat a halo
 }
+/* Lights above and below (Will, 2026-12-14: "toggle on lighting up the light above and below the route hold. Same
+   color. Of course the top can't do this"). For a phone that has the switch on (mb-halo), every hold of the route it
+   lights also lights the light just above it and just below it, in the hold's own colour, so a hold that covers its
+   own light still shows. Row 18 has nothing above it; nothing is added on row 1, which is the grade's (or the red
+   row's, or a counted rest's). A spot that is a hold of the route keeps its own colour; where two holds share the
+   light between them, a finish beats a start and a start beats a hand. Only a route lit on its own: two routes at
+   once, a custom route, ARC and the games light as before, and the picture in the app shows the holds alone. */
+var haloWant = false;
+try{ haloWant = localStorage.getItem('mb-halo') === '1'; }catch(e){}
+const HALO_RANK = { E: 3, S: 2, P: 1 };
+function haloOf(cells){
+  const h = {};
+  if (!haloWant) return h;
+  for (const k in cells){
+    const [col, row] = k.split(',').map(Number), t = cells[k];
+    for (const r2 of [row + 1, row - 1]){
+      if (r2 < 2 || r2 > ROWS) continue;
+      const k2 = col + ',' + r2;
+      if (k2 in cells) continue;
+      if (!h[k2] || (HALO_RANK[t] || 0) > (HALO_RANK[h[k2]] || 0)) h[k2] = t;
+    }
+  }
+  return h;
+}
+const withHalo = cells => Object.assign({}, haloOf(cells), cells);
 
 /* ---------- benchmarks (2016 setup) ---------- */
 const GRADES = ['5+','6A','6A+','6B','6B+','6C','6C+','7A','7A+','7B','7B+',
@@ -9131,7 +9157,7 @@ async function rsWallStart(){
   if (!rx) await relayPeek();                              // what is up there this second
   if (RS.set !== mine || !RS.until || !rsOwnsRow() || !current) return no();
   if (!wallNow || wallCustom() || wallPlace() !== 'main' || wallSecond()) return no('No wall count: your route is not the one up');
-  rsWall = { id: current.id, board: current.board, by: (wallNow.by || '').trim(), base: Object.assign({}, state),
+  rsWall = { id: current.id, board: current.board, by: (wallNow.by || '').trim(), base: withHalo(state),
              shown: 0, last: wallNow.payload, ending: false, dead: false, stop: false, asked: false, q: Promise.resolve() };
   rsWallShow();
 }
@@ -9198,7 +9224,7 @@ async function rsRowClear(){
   if (!rsOwnsRow() || RS.until || !current || !canSend() || document.visibilityState !== 'visible') return;
   if (!rx) await relayPeek();
   if (!rsOwnsRow() || RS.until || !current || !wallNow || wallCustom() || wallPlace() !== 'main') return;
-  const bare = payloadOf(Object.assign({}, state)), graded = payloadOf(Object.assign({}, rowOf(current), state));
+  const bare = payloadOf(withHalo(state)), graded = payloadOf(Object.assign({}, haloOf(state), rowOf(current), state));
   if (graded === bare || wallNow.payload !== graded) return;           // only ever this route with its grade, and nothing else
   write(bare, true, { id: current.id, by: (wallNow.by || '').trim(), board: current.board }, false, true);
 }
@@ -10410,15 +10436,28 @@ $('bgSel').onchange = () => {
   try{ localStorage.setItem('mb-bg2', $('bgSel').value); }catch(e){}
   setBg($('bgSel').value);
 };
-/* The red bottom row (noKickRowOf). Turned on or off while the open No kickboard route is up on its own, it goes up
-   again with the row or without, under whoever put it up, and counts as nobody's new go. */
+/* A switch that changes how this phone lights a route (the red bottom row, lights above and below), turned while the
+   open route is up on its own: it goes up again the new way, under whoever put it up, as nobody's new go. Not while two
+   routes are up (that would take the second one down) or a rest is counted on the wall. */
+function relightOwn(){
+  if (!current || rsOwnsRow() || !canSend() || !wallNow || wallCustom() || wallPlace() !== 'main' || wallSecond()) return;
+  const p = buildPayload();
+  if (p !== wallNow.payload) write(p, true, { id: current.id, by: (wallNow.by || '').trim(), board: current.board }, false, true);
+}
+/* The red bottom row (noKickRowOf). */
 $('nkChk').checked = noKickWant;
 $('nkChk').onchange = () => {
   noKickWant = $('nkChk').checked;
   try{ localStorage.setItem('mb-nokick', noKickWant ? '1' : ''); }catch(e){}
   applyGradeBar(); paint();
-  if (!current || !noKick(current) || rsOwnsRow() || !canSend() || !wallNow || wallCustom() || wallPlace() !== 'main') return;
-  write(buildPayload(), true, { id: current.id, by: (wallNow.by || '').trim(), board: current.board }, false, true);
+  if (noKick(current)) relightOwn();
+};
+/* Lights above and below (haloOf). */
+$('haloChk').checked = haloWant;
+$('haloChk').onchange = () => {
+  haloWant = $('haloChk').checked;
+  try{ localStorage.setItem('mb-halo', haloWant ? '1' : ''); }catch(e){}
+  relightOwn();
 };
 $('gbar').onchange = () => {
   applyGradeBar(); paint();

@@ -501,6 +501,16 @@ climbing"):
     grade either way: in the route list, the name box, focus and History. The routes come
     from boardsesh's live benchmark feed (`characteristics: method_no_kickboard`):
     73 on 2024 at 40°, one at 25°, one on 2016, none on Masters 2019 (`NO_KICK` in the page).
+  - **Light above and below each hold**, for this phone only, off unless a phone turns it on
+    (`mb-halo`; a trial since 2026-12-14). When this phone lights a route on its own, the
+    light just above and just below each hold come on too, in the hold's colour (`haloOf`),
+    so a hold that hides its own light still shows. Row 18 has nothing above; nothing is added
+    on row 1, which is the grade's (or the red row's, or a counted rest's). A hold of the route
+    keeps its colour; a light two holds share goes to the finish, then the start. Two routes
+    at once, custom routes, ARC and games are lit as before, and the picture in the app shows
+    the holds alone. Flipped while the open route is up on its own (and not beside a second
+    one), the route goes up again the new way under whoever put it up (`relightOwn`, which
+    the red row's switch uses too).
   - **Show the "Show 2nd route" button**, for this phone only, off unless a phone turns it
     on (`mb-pair`). Until 2026-10-11 the button was always there; Will did not expect it to
     be used much. Two routes that somebody else puts up are shown as two either way.
