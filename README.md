@@ -491,8 +491,9 @@ climbing"):
     per V-grade, ten at most (V10 and harder all show ten): five green up to V5, two
     blue for V6–V7, red from V8. On the 2019 and 2024 sets a few routes use row 1, and the
     meter is left off for those.
-  - **No kickboard: red bottom row**, for this phone only, off unless a phone turns it on
-    (`mb-nokick`; a trial since 2026-12-14). On a route Moon marks No kickboard, all of row 1
+  - **No kickboard: red bottom row**, on for every phone since the evening of 2026-12-14
+    (Will: "the kick board red bar can be applied to everyone"); a phone can turn it off
+    (`mb-nokick2`, `'0'` for off; the trial's `mb-nokick` is no longer read). On a route Moon marks No kickboard, all of row 1
     goes red when this phone lights it, A1 included; a hold of the route's own on row 1 keeps
     its colour, and the grade gives way (on the 2019 and 2024 sets the grade is red lights on
     that row too). A counted rest owns the row as before, and two routes up leave it dark.

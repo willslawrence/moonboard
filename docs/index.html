@@ -1935,7 +1935,7 @@
   <div class="card">
     <div class="opt"><label for="auto">Light a route as soon as I open it</label><button type="button" class="tipBtn" aria-label="About: lighting a route as soon as it is opened" aria-expanded="false">i</button><span class="tipTxt">Off to begin with. On, a route goes up on the wall the moment you open it, with no need to press Light up Route. With several phones on one wall that can change what somebody else is half way up, so it is only for a phone that asks. For this phone only.</span><span class="sw"><input type="checkbox" role="switch" id="auto"><i></i></span></div>
     <div class="opt"><label for="gbar">Show the grade on the bottom row</label><button type="button" class="tipBtn" aria-label="About: the grade on the bottom row" aria-expanded="false">i</button><span class="tipTxt">Row 1, the bottom row, reads out the grade: from K1 leftwards, one light for each V-grade, ten at most (A1&rsquo;s hold covers its light). On the 2016 set, where row 1 has no holds, five are green up to V5, two blue for V6 and V7, red from V8. The Masters 2019 and 2024 sets have holds all along row 1, so there the lights are all red, and a hold of the route's own on row 1 keeps its green or blue.</span><span class="sw"><input type="checkbox" role="switch" id="gbar" checked><i></i></span></div>
-    <div class="opt"><label for="nkChk">No kickboard: red bottom row</label><button type="button" class="tipBtn" aria-label="About: the red bottom row" aria-expanded="false">i</button><span class="tipTxt">For this phone only, and off to begin with: a trial. On a route Moon marks No kickboard (the red NO KICK tag beside its grade), every light on row 1 goes red when you light it, so nobody reaches for the kickboard. A hold of the route&rsquo;s own on row 1 keeps its green or blue. The grade lights give way on those routes.</span><span class="sw"><input type="checkbox" role="switch" id="nkChk"><i></i></span></div>
+    <div class="opt"><label for="nkChk">No kickboard: red bottom row</label><button type="button" class="tipBtn" aria-label="About: the red bottom row" aria-expanded="false">i</button><span class="tipTxt">On for everyone to begin with; this phone can turn it off. On a route Moon marks No kickboard (the red NO KICK tag beside its grade), every light on row 1 goes red when you light it, so nobody reaches for the kickboard. A hold of the route&rsquo;s own on row 1 keeps its green or blue. The grade lights give way on those routes.</span><span class="sw"><input type="checkbox" role="switch" id="nkChk" checked><i></i></span></div>
     <div class="opt"><label for="haloChk">Two lights per hold</label><button type="button" class="tipBtn" aria-label="About: two lights per hold" aria-expanded="false">i</button><span class="tipTxt">For this phone only, and off to begin with: a trial. A hold&rsquo;s own light is the one just under it. With this on, the light just above it comes on too, in the same colour, so each hold sits between two lights. The top row has nothing above it. A route up on its own goes up again when you turn this on or off; two routes at once and custom routes light as before.</span><span class="sw"><input type="checkbox" role="switch" id="haloChk"><i></i></span></div>
     <div class="opt"><label for="pairChk">Show the &ldquo;Show 2nd route&rdquo; button</label><button type="button" class="tipBtn" aria-label="About: the second route" aria-expanded="false">i</button><span class="tipTxt">For this phone only, and off to begin with. The button stands beside Light up Route and puts the open route up next to the one already on the wall, in a second colour. Two routes that somebody else puts up are shown as two either way.</span><span class="sw"><input type="checkbox" role="switch" id="pairChk"><i></i></span></div>
   </div>
@@ -2239,7 +2239,7 @@ if (MB_MOVED) throw new Error('Will\'s Wall has moved to ' + MB_NEW_HOME);
 const NUS  = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
 const NUS_RX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
 const NUS_TX = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
-const BUILD = '2026-12-14 20:39';        // bumped every deploy, shown bottom left
+const BUILD = '2026-12-14 20:40';        // bumped every deploy, shown bottom left
 const COLS = 11, ROWS = 18;
 /* Settled against the wall on 2026-08-26 and unchanged since, so these are
    constants rather than controls - the pickers were calibration scaffolding.
@@ -4080,8 +4080,11 @@ const NO_KICK={"2024-40":[163603210178,230179965928,751859480724,1009090985550,1
 const NO_KICK_SETS = {};
 for (const k in NO_KICK) NO_KICK_SETS[k] = new Set(NO_KICK[k]);
 const noKick = r => !!r && !!NO_KICK_SETS[r.board] && NO_KICK_SETS[r.board].has(r.id);
-var noKickWant = false;               // this phone's switch for the red bottom row (noKickRowOf)
-try{ noKickWant = localStorage.getItem('mb-nokick') === '1'; }catch(e){}
+/* This phone's switch for the red bottom row (noKickRowOf). On for everyone since build 2026-12-14 20:40 (Will: "the kick
+   board red bar can be applied to everyone"); a phone can still turn it off. Kept as "mb-nokick2", '0' for off, so a
+   choice made while it was a trial (under "mb-nokick", off unless turned on) is not read and every phone starts on. */
+var noKickWant = true;
+try{ noKickWant = localStorage.getItem('mb-nokick2') !== '0'; }catch(e){}
 const RETIRED=[[190906,"SUNNY SIDE","Klaus Klein",5,12014,4.3,"B6,C5","E8,E10,E15,F14,H12","B18"]];
 
 /* The wall rotates between hold sets, and some sets are climbed at two angles.
@@ -4972,7 +4975,8 @@ function gradeBarFor(r){
 }
 /* Row 1 as it is lit outside a session that counts on it: on a No kickboard route, for a phone that has the switch on,
    every light of the row red, A1 too (Will, 2026-12-14: "all of the holds on the bottom rank light up red unless
-   they're part of the route... just to try it out", a switch in Settings); otherwise the grade. A hold of the route's
+   they're part of the route... just to try it out", a switch in Settings, on for everyone since that evening);
+   otherwise the grade. A hold of the route's
    own on row 1 keeps its colour, as it does over the grade (paint, buildPayload). On the Masters 2019 and 2024 sets the
    grade is red lights on that row as well, so the red row takes its place there rather than sharing it. */
 function noKickRowOf(r){
@@ -10442,7 +10446,7 @@ function relightOwn(){
 $('nkChk').checked = noKickWant;
 $('nkChk').onchange = () => {
   noKickWant = $('nkChk').checked;
-  try{ localStorage.setItem('mb-nokick', noKickWant ? '1' : ''); }catch(e){}
+  try{ localStorage.setItem('mb-nokick2', noKickWant ? '1' : '0'); }catch(e){}
   applyGradeBar(); paint();
   if (noKick(current)) relightOwn();
 };
