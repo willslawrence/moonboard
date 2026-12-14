@@ -662,6 +662,12 @@
   /* grade pill - colour band by V-grade, same idea in the bar and the list */
   .pill{flex:none;padding:2px 6px;border-radius:5px;
         font:700 10px ui-monospace,Menlo,monospace;letter-spacing:-.02em}
+  /* NO KICK beside the grade: a route Moon marks No kickboard (noKick). Red outline, so it reads apart from a red grade. */
+  .nk{flex:none;padding:1px 4px;border:1.5px solid #dc2626;border-radius:5px;color:#dc2626;background:rgba(220,38,38,.08);
+      font:800 9px ui-monospace,Menlo,monospace;letter-spacing:.02em;white-space:nowrap;line-height:1.35}
+  .nk[hidden]{display:none}
+  #qNk{padding:1px 3px;font-size:7.5px;line-height:1.05;text-align:center}     /* two short lines in the name box, which is narrow */
+  .rside .gl{display:flex;align-items:center;gap:4px}
 
   /* The row over the board: the line on the left, the bulb in the middle, the second
      bulb on the right. As thin as the search box, so it reads as one more row. */
@@ -1687,7 +1693,7 @@
       </div>
     </div></div>
     <div id="boardCol">
-      <div id="focusCap"><button id="focusLight" aria-label="Light up Route" title="Light up Route" aria-pressed="false" hidden><span>&#128161;</span></button><b></b><span class="gd" hidden></span><span class="sp"></span></div>
+      <div id="focusCap"><button id="focusLight" aria-label="Light up Route" title="Light up Route" aria-pressed="false" hidden><span>&#128161;</span></button><b></b><span class="gd" hidden></span><span class="nk" hidden>NO KICK</span><span class="sp"></span></div>
       <div id="board">
         <img alt="MoonBoard wall" width="450" height="692">
         <script>
@@ -1734,6 +1740,7 @@
         stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
       <input type="text" id="q" placeholder="Search routes or setters"
              spellcheck="false" autocapitalize="off" autocomplete="off">
+      <span class="nk" id="qNk" hidden>NO<br>KICK</span>
       <span class="pill" hidden></span>
       <button id="qX" hidden aria-label="Clear search">&#10005;</button>
     </div>
@@ -1835,7 +1842,7 @@
     <!-- The route's name, its grade and its beta on one line (Will, 2026-10-21: "make the beta button smaller and inline
          with the route name"). Log try and Log send have gone, since Quick log on the board does that ("people can do that
          with the quick log on the board page"), and the Logbook is a page of its own. -->
-    <div class="top"><b></b><span class="gd"></span><button id="betaBtn" class="mini" disabled>+ Beta</button></div>
+    <div class="top"><b></b><span class="gd"></span><span class="nk" hidden>NO KICK</span><button id="betaBtn" class="mini" disabled>+ Beta</button></div>
     <div class="rateRow"><button type="button" id="histTog" hidden aria-expanded="false" aria-label="Your history on this route"><span class="hd"></span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.2l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="sub"></div><span id="lpRate" hidden>
       <button type="button" id="cmtBtn" class="ghost" aria-label="Add a comment"><span class="re">&#128172;</span></button>
       <button type="button" class="ghost" data-r="fav" aria-pressed="false" aria-label="Favourite: a sun round its grade"><span class="re">&#9728;&#65039;</span><span class="rc"></span></button>
@@ -1927,7 +1934,8 @@
   <div class="lbl">Lighting the wall</div>
   <div class="card">
     <div class="opt"><label for="auto">Light a route as soon as I open it</label><button type="button" class="tipBtn" aria-label="About: lighting a route as soon as it is opened" aria-expanded="false">i</button><span class="tipTxt">Off to begin with. On, a route goes up on the wall the moment you open it, with no need to press Light up Route. With several phones on one wall that can change what somebody else is half way up, so it is only for a phone that asks. For this phone only.</span><span class="sw"><input type="checkbox" role="switch" id="auto"><i></i></span></div>
-    <div class="opt"><label for="gbar">Show the grade on the bottom row</label><button type="button" class="tipBtn" aria-label="About: the grade on the bottom row" aria-expanded="false">i</button><span class="tipTxt">Row 1, the bottom row, reads out the grade: from A1 onward, one light for each V-grade, eleven at most. On the 2016 set, where row 1 has no holds, five are green up to V5, two blue for V6 and V7, red from V8. The Masters 2019 and 2024 sets have holds all along row 1, so there the lights are all red, and a hold of the route's own on row 1 keeps its green or blue.</span><span class="sw"><input type="checkbox" role="switch" id="gbar" checked><i></i></span></div>
+    <div class="opt"><label for="gbar">Show the grade on the bottom row</label><button type="button" class="tipBtn" aria-label="About: the grade on the bottom row" aria-expanded="false">i</button><span class="tipTxt">Row 1, the bottom row, reads out the grade: from K1 leftwards, one light for each V-grade, ten at most (A1&rsquo;s hold covers its light). On the 2016 set, where row 1 has no holds, five are green up to V5, two blue for V6 and V7, red from V8. The Masters 2019 and 2024 sets have holds all along row 1, so there the lights are all red, and a hold of the route's own on row 1 keeps its green or blue.</span><span class="sw"><input type="checkbox" role="switch" id="gbar" checked><i></i></span></div>
+    <div class="opt"><label for="nkChk">No kickboard: red bottom row</label><button type="button" class="tipBtn" aria-label="About: the red bottom row" aria-expanded="false">i</button><span class="tipTxt">For this phone only, and off to begin with: a trial. On a route Moon marks No kickboard (the red NO KICK tag beside its grade), every light on row 1 goes red when you light it, so nobody reaches for the kickboard. A hold of the route&rsquo;s own on row 1 keeps its green or blue. The grade lights give way on those routes.</span><span class="sw"><input type="checkbox" role="switch" id="nkChk"><i></i></span></div>
     <div class="opt"><label for="pairChk">Show the &ldquo;Show 2nd route&rdquo; button</label><button type="button" class="tipBtn" aria-label="About: the second route" aria-expanded="false">i</button><span class="tipTxt">For this phone only, and off to begin with. The button stands beside Light up Route and puts the open route up next to the one already on the wall, in a second colour. Two routes that somebody else puts up are shown as two either way.</span><span class="sw"><input type="checkbox" role="switch" id="pairChk"><i></i></span></div>
   </div>
 
@@ -2230,7 +2238,7 @@ if (MB_MOVED) throw new Error('Will\'s Wall has moved to ' + MB_NEW_HOME);
 const NUS  = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
 const NUS_RX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
 const NUS_TX = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
-const BUILD = '2026-12-10 16:42';        // bumped every deploy, shown bottom left
+const BUILD = '2026-12-14 20:22';        // bumped every deploy, shown bottom left
 const COLS = 11, ROWS = 18;
 /* Settled against the wall on 2026-08-26 and unchanged since, so these are
    constants rather than controls - the pickers were calibration scaffolding.
@@ -4044,6 +4052,16 @@ const VOTED={
 "2024-25":{1444024326474:3,2846450423626:3,3985453772636:3,10631426654245:6,13010541951011:4,13626164806661:3}
 };
 // Benchmarks Moon has since retired - kept only so old logbook rows still show a name.
+/* Routes Moon marks "No kickboard": the feet go on the wall's own holds, never on the kickboard under row 1 (Will,
+   2026-12-14: "Some routes have a qualifier that you cannot use the kickboard, and in the Moonboard app it shows that
+   route with like a big no kickboard"). From boardsesh's live benchmark feed (characteristics method_no_kickboard),
+   2026-12-14: 73 of the 2024 set's at 40 degrees, one at 25, one on 2016, none on Masters 2019. */
+const NO_KICK={"2024-40":[163603210178,230179965928,751859480724,1009090985550,1532714464664,1800015095348,2150967702268,2215181562860,2411554159436,2925921350715,3096708075631,3182344881794,3487541288543,3710335709215,3991121120473,4172221701515,4217485638905,4398332024588,4540444717428,4912751704159,5177013058561,5333235903285,5463211607003,5713778819076,5860928346469,6408704038694,7286713250393,7479668584119,7708902177410,7850605957379,8258469602769,8263661286396,8426508863227,8651712145157,8651813380512,9602699853274,9961383959202,10382777841493,10429080191344,10561061954264,11038001651420,11257246007410,11613349126006,11656890794236,11657630190536,11677388040756,11725962505786,11761103886348,11805213234141,11933517716666,12311749792893,12737128263967,13082675577037,13205970190914,13278403962454,13281252571423,13626293568008,14143172083640,14161728381470,14971939835242,15313398556133,15444321063057,15473355473776,15619836863178,15667188071598,15680264578941,16392089687666,16725382168656,16752430634750,16913600457307,17169405357560,17191292296798,17236837188274],"2024-25":[12431536537015],"2016-40":[11432199567398]};
+const NO_KICK_SETS = {};
+for (const k in NO_KICK) NO_KICK_SETS[k] = new Set(NO_KICK[k]);
+const noKick = r => !!r && !!NO_KICK_SETS[r.board] && NO_KICK_SETS[r.board].has(r.id);
+var noKickWant = false;               // this phone's switch for the red bottom row (noKickRowOf)
+try{ noKickWant = localStorage.getItem('mb-nokick') === '1'; }catch(e){}
 const RETIRED=[[190906,"SUNNY SIDE","Klaus Klein",5,12014,4.3,"B6,C5","E8,E10,E15,F14,H12","B18"]];
 
 /* The wall rotates between hold sets, and some sets are climbed at two angles.
@@ -4782,6 +4800,7 @@ function paintQBox(){
   const pill = $('qBox').querySelector('.pill');
   pill.hidden = !nameShown();
   if (!pill.hidden) paintPill(pill, current.grade);
+  $('qNk').hidden = pill.hidden || !noKick(current);
   $('qX').hidden = !searchQ;
   $('qBox').querySelector('.mag').classList.toggle('act', !!searchQ);
 }
@@ -4881,7 +4900,8 @@ function renderResults(){
     row.className = 'rt' + (r === current ? ' sel' : '');
     row.dataset.id = r.id;
     row.innerHTML = '<div class="nm"><b></b><span></span></div>' +
-                    '<div class="rside"><div class="gd"></div><div class="who"></div></div>' +
+                    '<div class="rside">' + (noKick(r) ? '<div class="gl"><span class="nk">NO KICK</span><div class="gd"></div></div>' : '<div class="gd"></div>') +
+                    '<div class="who"></div></div>' +
                     '<div class="chev">\u203a</div>';
     paintPill(row.querySelector('.gd'), r.grade);
     paintRate(row.querySelector('.gd'), r.id);
@@ -4928,8 +4948,20 @@ function renderResults(){
    is counted on (see "the rest counted down on the wall"). */
 function gradeBarFor(r){
   if (r && rsOwnsRow()) return rsWall && !rsWall.ending && rsWall.id === r.id && rsWall.board === r.board ? rsRowCells(rsWall.shown) : {};
-  return gradeBarOf(r);
+  return rowOf(r);
 }
+/* Row 1 as it is lit outside a session that counts on it: on a No kickboard route, for a phone that has the switch on,
+   every light of the row red, A1 too (Will, 2026-12-14: "all of the holds on the bottom rank light up red unless
+   they're part of the route... just to try it out", a switch in Settings); otherwise the grade. A hold of the route's
+   own on row 1 keeps its colour, as it does over the grade (paint, buildPayload). On the Masters 2019 and 2024 sets the
+   grade is red lights on that row as well, so the red row takes its place there rather than sharing it. */
+function noKickRowOf(r){
+  if (!noKickWant || !noKick(r)) return null;
+  const c = {};
+  for (let col = 1; col <= COLS; col++) c[col + ',1'] = 'E';
+  return c;
+}
+const rowOf = r => noKickRowOf(r) || gradeBarOf(r);
 function rsOwnsRow(){ try{ return RS.on && rsWallWant; }catch(e){ return false; } }      // (asked before the session's own lines have run: no)
 /* Row 1's lights, in the order they come on: K1 leftwards to B1, never A1, whose hold sits over its light on the wall
    (Will, 2026-12-07: "The holds block the lights on a1 and d1", then "You can keep it used d1"). Ten at most, so the
@@ -7540,6 +7572,7 @@ function paintFocusCap(){
   cap.querySelector('b').textContent = current ? current.name : '';
   gd.hidden = !current;
   if (current) paintPill(gd, current.grade);
+  cap.querySelector('.nk').hidden = !noKick(current);
   paintFocusLight();
 }
 function focusBoard(on, fromBack){
@@ -8669,6 +8702,7 @@ function paintLogNow(){
   const gd = box.querySelector('.gd');
   gd.hidden = !r;
   if (r){ paintPill(gd, r.grade); paintRate(gd, r.id); }
+  box.querySelector('.top .nk').hidden = !noKick(r);
   $('lpRate').hidden = !r || !me;
   const rc = r ? rateCount(r.id) : { fav: 0, trash: 0 }, cs = r && me ? cmtsOf(r.id) : [];
   $('lpRate').querySelectorAll('button[data-r]').forEach(b => { b.setAttribute('aria-pressed', r && rateOf(r.id) === b.dataset.r ? 'true' : 'false');
@@ -9164,7 +9198,7 @@ async function rsRowClear(){
   if (!rsOwnsRow() || RS.until || !current || !canSend() || document.visibilityState !== 'visible') return;
   if (!rx) await relayPeek();
   if (!rsOwnsRow() || RS.until || !current || !wallNow || wallCustom() || wallPlace() !== 'main') return;
-  const bare = payloadOf(Object.assign({}, state)), graded = payloadOf(Object.assign({}, gradeBarOf(current), state));
+  const bare = payloadOf(Object.assign({}, state)), graded = payloadOf(Object.assign({}, rowOf(current), state));
   if (graded === bare || wallNow.payload !== graded) return;           // only ever this route with its grade, and nothing else
   write(bare, true, { id: current.id, by: (wallNow.by || '').trim(), board: current.board }, false, true);
 }
@@ -10375,6 +10409,16 @@ function setBg(v){
 $('bgSel').onchange = () => {
   try{ localStorage.setItem('mb-bg2', $('bgSel').value); }catch(e){}
   setBg($('bgSel').value);
+};
+/* The red bottom row (noKickRowOf). Turned on or off while the open No kickboard route is up on its own, it goes up
+   again with the row or without, under whoever put it up, and counts as nobody's new go. */
+$('nkChk').checked = noKickWant;
+$('nkChk').onchange = () => {
+  noKickWant = $('nkChk').checked;
+  try{ localStorage.setItem('mb-nokick', noKickWant ? '1' : ''); }catch(e){}
+  applyGradeBar(); paint();
+  if (!current || !noKick(current) || rsOwnsRow() || !canSend() || !wallNow || wallCustom() || wallPlace() !== 'main') return;
+  write(buildPayload(), true, { id: current.id, by: (wallNow.by || '').trim(), board: current.board }, false, true);
 };
 $('gbar').onchange = () => {
   applyGradeBar(); paint();

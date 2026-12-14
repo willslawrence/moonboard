@@ -491,6 +491,16 @@ climbing"):
     per V-grade, ten at most (V10 and harder all show ten): five green up to V5, two
     blue for V6–V7, red from V8. On the 2019 and 2024 sets a few routes use row 1, and the
     meter is left off for those.
+  - **No kickboard: red bottom row**, for this phone only, off unless a phone turns it on
+    (`mb-nokick`; a trial since 2026-12-14). On a route Moon marks No kickboard, all of row 1
+    goes red when this phone lights it, A1 included; a hold of the route's own on row 1 keeps
+    its colour, and the grade gives way (on the 2019 and 2024 sets the grade is red lights on
+    that row too). A counted rest owns the row as before, and two routes up leave it dark.
+    Flipped while the open route is up on its own, the route goes up again with the row or
+    without, under whoever put it up. Every phone sees the red **NO KICK** tag beside the
+    grade either way: in the route list, the name box, focus and History. The routes come
+    from boardsesh's live benchmark feed (`characteristics: method_no_kickboard`):
+    73 on 2024 at 40°, one at 25°, one on 2016, none on Masters 2019 (`NO_KICK` in the page).
   - **Show the "Show 2nd route" button**, for this phone only, off unless a phone turns it
     on (`mb-pair`). Until 2026-10-11 the button was always there; Will did not expect it to
     be used much. Two routes that somebody else puts up are shown as two either way.
