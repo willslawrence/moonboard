@@ -181,12 +181,20 @@
   #dot.dead{background:#ef4444}
   #dot.busy{background:var(--dim);animation:pulse 1s infinite}
   @keyframes pulse{50%{opacity:.25}}
-  #connect{flex:none;width:auto;height:38px;padding:0 9px;font-size:12.5px;letter-spacing:.02em}
+  /* Connect is a toggle like the two walls beside it (Will, 2026-12-20: "Make a toggle at the top like the sun/moon
+     toggle but for connect and disconnect"): On and Off, the one the wall is at filled. On while this phone's
+     Bluetooth or the Pi has the wall; Off lets go of it, so the Moon app can have it. */
+  #conn{flex:none;display:flex;padding:2px;border-radius:9px;background:var(--panel);border:1px solid var(--edge)}
+  #conn button{width:36px;height:26px;padding:0;border:0;border-radius:7px;background:transparent;
+               font-size:12px;font-weight:700;letter-spacing:.02em;line-height:1;color:var(--dim)}
+  #conn button.on{background:var(--ink);color:var(--bg);opacity:1}
+  #conn button:disabled{opacity:1}
+  #conn button.busy{animation:pulse 1s infinite}
   /* a narrow phone: the name picker and Connect give a little, so that what the wall is doing is said whole. The two
      walls do not: they are one size on every phone and on both pages (Will, 2026-10-12: "Match the sun moon toggle
      size between sites"). */
-  @media (max-width:380px){ header{gap:6px} header #me{width:78px} #connect{padding:0 7px} }
-  @media (max-width:340px){ header #me{width:66px} #connect{padding:0 5px;font-size:12px} header h1{font-size:10px;letter-spacing:.04em} }
+  @media (max-width:380px){ header{gap:6px} header #me{width:78px} #conn button{width:32px} }
+  @media (max-width:340px){ header #me{width:66px} #conn button{width:30px;font-size:11.5px} header h1{font-size:10px;letter-spacing:.04em} }
   /* which wall: the two at Will's, side by side, the one you are on filled. It is the same thing in the same
      place as on the Sun board's page (Will, 2026-10-11: "The sun moon toggle you show on the sun board. Add to
      the moonboard the same way"). Not shown on anyone else's wall (see "which wall"). */
@@ -1478,7 +1486,7 @@
   :root{--strip:32px;--stripAt:0}   /* as tall as the header's name box and Connect (Will: "match that width") */
   #scroll{min-height:62px}            /* one route of the list, where it was nearly two */
   header{padding:calc(env(safe-area-inset-top) + 2px) 0 3px}
-  header #me,#connect{height:32px}
+  header #me{height:32px}
   #bar{padding:3px 0 4px}
   #qBox,#barTxt #rsBtn,#barTxt #igBtn,#barTxt #filtBtn,#barTxt #toBoard,#quick,#quickBtn{height:34px}
   #barTxt #igBtn,#barTxt #filtBtn{width:34px}
@@ -1629,7 +1637,7 @@
 
 <div id="top">
 
-<div id="noWall" hidden>Not reaching the board — tap Connect</div>
+<div id="noWall" hidden>Not reaching the board — tap On</div>
 
 <header>
   <div id="walls" role="group" aria-label="Which wall">
@@ -1639,7 +1647,10 @@
   <span id="dot"></span>
   <h1 id="wallTxt" title="Wall status — tap for Settings">Will's Wall</h1>
   <select id="me" aria-label="Climbing as"></select>
-  <button id="connect">Connect</button>
+  <div id="conn" role="group" aria-label="The wall">
+    <button id="connect" type="button" aria-label="Connect">On</button>
+    <button id="connOff" type="button" aria-label="Disconnect">Off</button>
+  </div>
 </header>
 
 <!-- One thin row over the board: the bulb, and the second bulb on a phone that has asked for it in Settings. Everything
@@ -1972,7 +1983,7 @@
   <!-- The Pi, shown once the relay says this room has one (see piSet). Where you're climbing and the hold set were
        beside it, under "The wall, for everyone", until they went up to the top of the page (2026-10-21). -->
   <div id="piRow" hidden>
-    <div class="lbl tipLbl">The Pi in the majlis<button type="button" class="tipBtn" aria-label="About: the Pi" aria-expanded="false">i</button><span class="tipTxt">A small computer on the majlis ceiling holds the wall's Bluetooth, so nobody has to leave a phone awake by the wall and every phone lights it in plain Safari. Connect wakes it. It lets go by itself once nobody has had the app open for 15 minutes, or when the wall is switched off, and then the Moon app works again. Letting go here drops the wall for every phone. This phone's Bluetooth is for when the Pi or the internet is down. The Pi is only for Will's Wall: on another MoonBoard (Where you're climbing, Another MoonBoard) phones connect with their own Bluetooth, as before.</span></div>
+    <div class="lbl tipLbl">The Pi in the majlis<button type="button" class="tipBtn" aria-label="About: the Pi" aria-expanded="false">i</button><span class="tipTxt">A small computer on the majlis ceiling holds the wall's Bluetooth, so nobody has to leave a phone awake by the wall and every phone lights it in plain Safari. On, at the top, wakes it. It lets go by itself once nobody has had the app open for 15 minutes, or when the wall is switched off, and then the Moon app works again. Letting go here drops the wall for every phone. This phone's Bluetooth is for when the Pi or the internet is down. The Pi is only for Will's Wall: on another MoonBoard (Where you're climbing, Another MoonBoard) phones connect with their own Bluetooth, as before.</span></div>
     <div class="hint" id="piState"></div>
     <div class="two" style="margin-top:8px">
       <button id="piSleep" class="ghost" type="button">Let go of the wall</button>
@@ -2239,7 +2250,7 @@ if (MB_MOVED) throw new Error('Will\'s Wall has moved to ' + MB_NEW_HOME);
 const NUS  = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
 const NUS_RX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
 const NUS_TX = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
-const BUILD = '2026-12-14 20:40';        // bumped every deploy, shown bottom left
+const BUILD = '2026-12-20 21:05';        // bumped every deploy, shown bottom left
 const COLS = 11, ROWS = 18;
 /* Settled against the wall on 2026-08-26 and unchanged since, so these are
    constants rather than controls - the pickers were calibration scaffolding.
@@ -5143,7 +5154,7 @@ function openPair(){
   ask.textContent = 'Ready to light it up as the second route?';
   if (!canSend()){
     ask.textContent = 'Not connected to the wall.';
-    hint.textContent = 'Tap Connect on the main screen first.';
+    hint.textContent = 'Tap On, top right of the main screen, first.';
     go.hidden = true;
   } else if (place === 'main'){
     ask.textContent = 'This one is already up as the main route.';
@@ -5333,7 +5344,7 @@ function wallState(){
   // The usual reason for nobody bridging is a phone on a different room code.
   const off = relayRoom() && relayRoom() !== DEFAULT_ROOM;
   el.textContent = note || (off ? 'Not reaching the board \u2014 this phone is set to another MoonBoard. Tap to check'
-                                : 'Not reaching the board \u2014 tap Connect');
+                                : 'Not reaching the board \u2014 tap On');
   const live = bridgeLive !== null ? bridgeLive : bridgeSeen;
   const piWaking = !rx && !!piNow && piNow.state === 'waking';
   const piHolds = !rx && !!piNow && piNow.state === 'holding' && !!live;
@@ -6040,7 +6051,7 @@ function piGaveUp(why){
   const text = why === 'not found' || why === 'lost' ? 'The wall is off, or the Moon app is using it'
                                                      : 'The Pi could not get the wall';
   log('Pi: ' + text + (why ? ' (' + why + ')' : '') + '.');
-  piNote = { text: text + ' — tap Connect to try again', until: Date.now() + 60000 };
+  piNote = { text: text + ' — tap On to try again', until: Date.now() + 60000 };
 }
 
 async function piSleep(){
@@ -6059,11 +6070,21 @@ async function piSleep(){
 function paintPi(){
   // The card that says connecting takes a while: away once the wall is this phone's, or once the Pi stops trying for it.
   if (waitFor && (rx || (waitFor === 'pi' && !piAsked))) connWait('');
-  const c = $('connect');
+  /* The On / Off toggle. On: this phone's Bluetooth has the wall, or the Pi has it (for everyone, so any phone can
+     let it go), or the Pi is on its way (On pulses). Off lets go: this phone's Bluetooth, or the Pi. A wall reached
+     through another phone's Bluetooth is on too, but only that phone can let it go, so Off waits. */
   const waking = !rx && !!piNow && piNow.state === 'waking';
-  c.textContent = rx ? 'Disconnect' : 'Connect';
-  c.disabled = waking;
-  c.hidden = !rx && !!piNow && piNow.state === 'holding' && bridgeLive === true;
+  const piHas = !rx && !!piNow && piNow.state === 'holding' && bridgeLive === true;
+  const viaPhone = !rx && !piNow && bridgeLive === true;
+  const on = !!rx || waking || piHas || viaPhone;
+  const c = $('connect'), off = $('connOff');
+  c.classList.toggle('on', on);
+  c.classList.toggle('busy', waking);
+  off.classList.toggle('on', !on);
+  c.setAttribute('aria-pressed', on ? 'true' : 'false');
+  off.setAttribute('aria-pressed', on ? 'false' : 'true');
+  c.disabled = on;
+  off.disabled = !on || waking || viaPhone;
   const row = $('piRow');
   if (!row) return;
   row.hidden = !piNow;
@@ -6072,7 +6093,7 @@ function paintPi(){
   $('piState').textContent =
       piNow.state === 'holding' ? 'Holding the wall' + (at ? ' since ' + at : '') + '.'
     : piNow.state === 'waking' ? 'Looking for the wall …'
-    : 'Asleep, off the wall' + (PI_WHY[piNow.why] ? ': ' + PI_WHY[piNow.why] : '') + '. Connect wakes it.';
+    : 'Asleep, off the wall' + (PI_WHY[piNow.why] ? ': ' + PI_WHY[piNow.why] : '') + '. On, at the top, wakes it.';
   $('piSleep').disabled = piNow.state === 'asleep';
   $('bleBtn').disabled = !!rx || piNow.state !== 'asleep';
 }
@@ -8452,9 +8473,13 @@ function c4Stop(){
 
 /* ---------- wiring ---------- */
 $('connect').onclick = () => {
-  if (device && device.gatt.connected) device.gatt.disconnect();
-  else if (piCan()) piWake();            // the Pi first; this phone's own Bluetooth is in Settings
+  if (rx) return;                        // on already
+  if (piCan()) piWake();                 // the Pi first; this phone's own Bluetooth is in Settings
   else connect();
+};
+$('connOff').onclick = () => {
+  if (device && device.gatt.connected) device.gatt.disconnect();
+  else if (piNow && piNow.state === 'holding') piSleep();
 };
 $('piSleep').onclick = piSleep;
 $('connWaitX').onclick = () => connWait('');            // only the card: the connecting carries on
