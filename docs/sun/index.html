@@ -603,8 +603,6 @@
   #cmtErr:empty{display:none}
   #enErr{color:#ef4444;font-size:13px;min-height:18px;margin:8px 0 0}
   #lpFoot button{display:block;width:auto;margin:4px auto 0;padding:3px 10px;border:0;background:transparent;font-size:12.5px;font-weight:600;color:var(--dim);text-decoration:underline;text-underline-offset:2px}
-  #lpUndo{display:block;width:auto;max-width:100%;margin:9px auto 0;padding:2px 8px;border:0;font-size:11px;overflow:hidden;text-overflow:ellipsis}
-  #lpUndo.armed{color:#ef4444}
   .kv{display:flex;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:14px}
   .kv span:last-child{flex:none;color:var(--dim);text-align:right}
   .kv b{font-weight:600}
@@ -1065,7 +1063,6 @@
       <button id="editBtn" class="mini" hidden>Change it</button>
       <button id="goneBtn" class="mini" hidden>Take it down</button>
     </div>
-    <button id="lpUndo" class="ghost mini" hidden></button>
   </div>
 
   <div class="xcard empty" id="lpWhoCard">
@@ -1326,7 +1323,7 @@
      { v: 'overhang', x: .42, y: .13, r: 'h' }   a spot nobody has outlined yet, as a point on a picture
    A volume is a hold, each edge of a wooden volume is a hold, and a hold bolted to a volume
    is a hold: they are all entries on the map, and a tap picks the smallest one under it. */
-const BUILD = '2026-12-20 21:20';
+const BUILD = '2026-12-30 20:58';
 const WALL = 'sun';
 const API = '/api/w/' + WALL;
 const CREW = 'https://moonboard-relay.willslawrence.workers.dev/lists';   // where the crew's names are, for the first visit
@@ -1378,7 +1375,7 @@ let brush = 's';
 let fixing = false, fixKind = 'add', fixSize = 'm';      // putting the map of holds right (see "fixing the map")
 let dim = ls.get('sb-dim') !== '0', showAll = ls.get('sb-all') === '1';
 let lit = ls.get('sb-lit') === '1';            // in focus: the open route lit on the picture (the small bulb by its name)
-let myLog = [], crewLog = [], logAt = 0, mine = [];     // mine: what this phone has logged since it opened, newest last
+let myLog = [], crewLog = [], logAt = 0;
 let lookFor = null;                                     // a route opened from the log page's list, for the board to look at
 
 /* ---------- the store ---------- */
@@ -1482,8 +1479,8 @@ const when = iso => {
 
 /* ---------- who ---------- */
 function setMe(name, quiet){
-  // somebody else: their own logbook, and nothing of the last climber's left to undo (Undo takes off the newest go of whoever is picked)
-  if ((name || '') !== me){ mine = []; myLog = []; logAt = 0; }
+  // somebody else: their own logbook
+  if ((name || '') !== me){ myLog = []; logAt = 0; }
   me = name || '';
   ls.set('mb-me', me);                      // the MoonBoard page reads the same key
   paintMe(); paintAll();
@@ -2677,7 +2674,6 @@ async function logGo(result){             // true once it is saved
   try{
     await knowMe();
     take(await call('/log', { person: me, route: r.id, result }));
-    mine.push({ route: r.id, result });
     logAt = 0; paintAll(); if (page === 'log' || $('listSel').value === 'goes') loadLog();
     return true;
   }catch(e){ return false; }
@@ -2764,7 +2760,6 @@ $('goSave').onclick = async () => {
   try{
     await knowMe();
     take(await call('/log', { person: me, route: r.id, result, n, secs }));
-    mine.push({ route: r.id, result, n, secs });
     const better = !!was && (n > was[0] || (n === was[0] && secs < was[1]));
     dropClock();
     logAt = 0; paintAll(); if (page === 'log' || $('listSel').value === 'goes') loadLog();
@@ -3099,13 +3094,6 @@ function quickPick(which){
 // On the click, not on the touch going down: a layer that went on the touch would let the click that follows land
 // on whatever is under it.
 $('quickScrim').addEventListener('click', () => quickShow(false));
-let undoArmed = 0;
-$('lpUndo').onclick = async () => {
-  if (Date.now() - undoArmed > 4000){ undoArmed = Date.now(); paintLog(); return; }
-  undoArmed = 0;
-  try{ take(await call('/log/undo', { person: me })); mine.pop(); logAt = 0; toast('Taken back'); paintAll(); loadLog(); }
-  catch(e){ toast(e.message, true); }
-};
 async function loadLog(){
   if (Date.now() - logAt < 20000) return;
   logAt = Date.now();
@@ -3390,10 +3378,6 @@ function paintLog(){
                              : 'Pick one on the Routes page, or make one: two taps on the picture, tap its holds, and save them.';
   $('editBtn').hidden = $('goneBtn').hidden = $('lpMore').hidden = !r || r.setter !== me;        // the setter's two, and only for the setter
   if (r) $('goneBtn').textContent = r.retired ? 'Put it back' : 'Take it down';
-  const last = mine[mine.length - 1], lr = last && routeById(last.route);
-  $('lpUndo').hidden = !last;
-  if (last){ const armed = Date.now() - undoArmed <= 4000; $('lpUndo').classList.toggle('armed', armed);
-    $('lpUndo').textContent = armed ? 'Tap again to take it back' : 'Undo: ' + goWords(last) + ' on ' + (lr ? lr.name : 'a route'); }
   histFill(r);
   whoFill(r);
   paintBook();
@@ -3899,7 +3883,7 @@ async function importCsv(text){
                  (later ? String.fromCharCode(10, 10) + plural(later, 'first send', 'first sends') + ' after earlier goes ' + (later === 1 ? 'comes' : 'come') + ' in as a later go, not a flash' + ', as a send logged here would.' : '') +
                  (all.length ? String.fromCharCode(10, 10) + plural(all.length, 'line', 'lines') + ' of the file ' + (all.length === 1 ? 'is' : 'are') + ' left out.' : ''))) return void bookNote('');
     const done = await send(false);
-    mine = []; logAt = 0;                    // Undo on the log page takes off the last go written, which is now one of these
+    logAt = 0;
     take(done.last);
     await loadBook();
     bookNote('Imported ' + plural(done.n, 'go', 'goes') + '.' + said);
@@ -4014,7 +3998,7 @@ $('enDelete').onclick = async () => {
   try{
     const d = await call('/log/delete', { person: me, k: e.k });
     bookEntry = null;
-    mine = []; logAt = 0;                    // Undo on the log page takes off the newest go, which may be the one that has just gone
+    logAt = 0;
     bookRows = bookRows.filter(x => x.k !== e.k);
     showSheet(null); take(d); paintBookRows(); loadLog(); toast('Deleted');
   }catch(err){ $('enErr').textContent = err.message; $('enDelete').disabled = false; }

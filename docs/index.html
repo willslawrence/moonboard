@@ -640,10 +640,6 @@
   .cmt i{margin-right:6px;font-style:normal;font-size:11px;color:var(--dimmer)}
   .bke.hasc{border-bottom:0;padding-bottom:3px}
   .bkcs{padding:0 2px 9px 65px;border-bottom:1px solid var(--line);color:var(--dim)}
-  #lpUndo{display:block;width:auto;max-width:100%;margin:9px auto 0;padding:2px 8px;border:0;font-size:11px;
-          overflow:hidden;text-overflow:ellipsis}
-  #lpUndo[hidden]{display:none}
-  #lpUndo.armed{color:#ef4444}
   /* a route in a session: its name and grade, then its goes as dots and how it went */
   .lprow{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line)}
   .lprow:active{background:var(--panel)}
@@ -1864,7 +1860,6 @@
       <button type="button" class="ghost" data-r="trash" aria-pressed="false" aria-label="Trash: a toilet round its grade"><span class="re">&#128701;</span><span class="rc"></span></button></span></div>
     <div id="lpCmts" hidden></div>
     <div id="lpHistRows" hidden></div>
-    <button id="lpUndo" class="ghost mini" hidden></button>
   </div>
 
   <div class="xcard empty" id="lpWhoCard">
@@ -2254,7 +2249,7 @@ if (MB_MOVED) throw new Error('Will\'s Wall has moved to ' + MB_NEW_HOME);
 const NUS  = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
 const NUS_RX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
 const NUS_TX = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
-const BUILD = '2026-12-20 21:20';        // bumped every deploy, shown bottom left
+const BUILD = '2026-12-30 20:58';        // bumped every deploy, shown bottom left
 const COLS = 11, ROWS = 18;
 /* Settled against the wall on 2026-08-26 and unchanged since, so these are
    constants rather than controls - the pickers were calibration scaffolding.
@@ -4845,7 +4840,7 @@ function paintQBox(){
 function clearSearch(){
   searchQ = ''; showName = true;
   showQ(); renderResults();
-  $('scroll').scrollTop = 0;
+  listToTop();
 }
 
 function filtered(){
@@ -7722,7 +7717,7 @@ function rivalList(name){
   showPage('list');
   kbClose();                             // the list is what was asked for, not the keys
   renderResults();
-  $('scroll').scrollTop = 0;
+  listToTop();
 }
 $('rivalX').onclick = () => {
   if (rivalHidePrev !== null && $('hideDone').value === '1') $('hideDone').value = rivalHidePrev;
@@ -7751,7 +7746,7 @@ $('pickFind').onclick = () => {
   showPage('list');
   kbClose();                             // the list is what was asked for, not the keys
   renderResults();
-  $('scroll').scrollTop = 0;
+  listToTop();
 };
 $('pickClear').onclick = () => { picks = {}; paintPicks(); };
 
@@ -8505,14 +8500,6 @@ $('sendFan').addEventListener('click', e => {
   closeSend();                                         // the cross, or the dimming itself
 });
 $('lpBack').onclick = () => showPage('board');
-$('lpUndo').onclick = () => {
-  const me = meNow();
-  if (!me || !lpLast) return;
-  if (Date.now() < lpArmed){ lpArmed = 0; lpLast = null; paintUndo(); return listsCall('/lists/log/undo', { person: me }); }
-  lpArmed = Date.now() + 3500;
-  paintUndo();
-  setTimeout(paintUndo, 3600);
-};
 $('histBar').onclick = e => {
   e.stopPropagation();                                 // folding it is not a tap "in the panel" for the small board's sake
   histOpen = !histOpen;
@@ -8791,19 +8778,6 @@ $('cmtSave').onclick = async () => {
   $('cmtSave').disabled = false;
 };
 
-/* Undo, on the log page. The relay takes off your newest entry, whenever that was, so
-   here it is only offered for a go from this session, it says which go, and it wants
-   a second tap. Anything older is taken out in the Logbook, where it can be seen. */
-let lpLast = null, lpArmed = 0;
-function paintUndo(){
-  const u = $('lpUndo'), e = lpLast, p = e && byId[e.id];
-  u.hidden = !e;
-  u.classList.toggle('armed', !!e && Date.now() < lpArmed);
-  if (!e) return;
-  u.textContent = Date.now() < lpArmed ? 'Tap again to take it off'
-    : 'Undo ' + (RESULT_WORDS[shown(e)] || e.result) + ' on ' + (p ? p.name : 'problem ' + e.id);
-}
-
 /* What the rest of the crew are on: everyone else's goes in the last few hours, a row
    a climber and route. Asked for at most once a minute; quietly absent if it fails. */
 let crewCache = null;                      // {t, entries}
@@ -8881,7 +8855,6 @@ async function paintLogPage(){
   // No session to show. Why not is said at the foot of the page, under a heading, when there is something to say
   // (no name picked, or the logbook out of reach); with nothing logged yet there is neither (Will struck that out).
   const blank = why => {
-    lpLast = null; paintUndo();
     hero.hidden = true;
     hero.className = 'idle';
     $('lpKick').textContent = 'No session yet'; $('lpSesN').textContent = '';
@@ -8902,9 +8875,6 @@ async function paintLogPage(){
   const sorted = tagRepeats(entries).slice().sort((a, b) => logTime(b) - logTime(a));
   const sessions = logSessions(sorted);
   const live = sessions.length && Date.now() - sessions[0].t1 < SESSION_LIVE ? sessions[0] : null;
-  lpLast = live && !sorted[0].lock ? sorted[0] : null;
-  lpArmed = 0;
-  paintUndo();
 
   // this session: its card is the first thing on the page, and its climbs are under the numbers once it is tapped
   if (live){
@@ -9632,6 +9602,27 @@ function quickPick(which){
    on the list shrinks it: the list moving by itself, to keep the open route in view,
    does not. */
 let compactAt = 0;                 // when it last changed, so the list's own settling is not read as a scroll
+/* The rows stay under the thumb (Will, 2026-12-30: "as soon as the board shrinks up into the corner, it also jumps the
+   route high up the list, so you lose track of it. It should keep track with your thumb"). The list's box reaches up
+   some 500px when the board leaves, and its rows went up with it. Now that much empty room goes in over the first row
+   in the same breath, so every row stands where it stood and the finger's scroll is not touched (moving scrollTop
+   under a finger can stop the scroll on an iPhone). Once the list is at rest, whatever of the room has gone out of
+   sight over the top is taken away again. */
+let listRoom = 0;                  // the empty room over the first row, in px
+let listFinger = false;            // a finger is on the list
+let listRest = 0;                  // the timer that waits for the list to come to rest
+function setListRoom(px){
+  listRoom = Math.max(0, px);
+  $('scroll').style.paddingTop = listRoom ? listRoom + 'px' : '';
+}
+function trimListRoom(all){
+  const sc = $('scroll'), at = Math.max(0, sc.scrollTop);
+  if (!listRoom) return;
+  const cut = Math.min(listRoom, at);
+  setListRoom(all ? 0 : listRoom - cut);
+  sc.scrollTop = at - cut;
+}
+function listToTop(){ setListRoom(0); $('scroll').scrollTop = 0; }
 /* Will, 2026-11-08: "the return [should] start from the boards position top right" - coming back to full
    size, the picture grows out of the corner it sat in, not down from the middle. Laid out at full size at once, then
    drawn from the small one's place and size and let go (a transform, so it is smooth). */
@@ -9639,6 +9630,7 @@ function growBack(){
   const b = document.body, bd = $('board'), from = bd.getBoundingClientRect();
   clearTimeout(stepping); b.classList.remove('stepping');
   b.classList.remove('compact');
+  trimListRoom(true);
   compactAt = Date.now();
   const to = bd.getBoundingClientRect();
   if (from.width && to.width && !matchMedia('(prefers-reduced-motion:reduce)').matches){
@@ -9663,7 +9655,10 @@ function setCompact(on){
   b.classList.add('stepping');                         // this change of size, and only this one, glides
   clearTimeout(stepping);
   stepping = setTimeout(() => b.classList.remove('stepping'), 260);
+  const was = $('scroll').getBoundingClientRect().top;
   b.classList.toggle('compact', on);
+  if (on) setListRoom(was - $('scroll').getBoundingClientRect().top);
+  else trimListRoom(true);
   compactAt = Date.now();
   if (on) return;
   setTimeout(() => {                                   // back at full size: the open route may have slid out of view
@@ -9675,7 +9670,14 @@ function setCompact(on){
   const sc = $('scroll');
   const mine = () => { listHand = Date.now() + 1200; };
   ['touchstart', 'touchmove', 'wheel'].forEach(t => sc.addEventListener(t, mine, { passive: true }));
+  const rest = () => {
+    clearTimeout(listRest);
+    if (listRoom) listRest = setTimeout(() => { if (!listFinger) trimListRoom(); }, 200);
+  };
+  sc.addEventListener('touchstart', () => { listFinger = true; }, { passive: true });
+  ['touchend', 'touchcancel'].forEach(t => sc.addEventListener(t, e => { listFinger = e.touches.length > 0; rest(); }, { passive: true }));
   sc.addEventListener('scroll', () => {
+    rest();
     if (page !== 'board' || Date.now() > listHand || Date.now() - compactAt < 450) return;
     // Not at the first nudge: the list under the full-size board can be browsed a little first. It steps aside once
     // the list has gone three and a half routes down (Will, 2026-11-08: "can it be a little less aggressive at

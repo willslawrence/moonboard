@@ -95,6 +95,8 @@ The page you climb from, top to bottom:
   it; a little scrolling first does not (it was 24 pixels until 2026-11-08). It stays
   small while routes are picked, so the list can be gone through with each one showing on
   the small picture, and a tap on the picture brings it back, growing out of that corner.
+  The rows stay under your thumb as it does (2026-12-30): near the top of the list that
+  leaves some empty room over the first row, which goes as you scroll on.
 
 There is no Hide button: once a problem is open the board stays, and taking a problem
 off the wall is not something a stray tap should do with other people climbing. One tap on
@@ -177,7 +179,7 @@ this is not a page dedicated to logging"). Top to bottom:
   profile"), and until you have written one a small bubble for a **comment**; see *Ratings
   and comments*. Your comment stands under them. A tap on the dots opens **your history on
   this route** in the card, one row for each session you were on it; it is shut to begin
-  with, and for each new route. A small line offers to undo your last go (see *Logbook*).
+  with, and for each new route.
 - **Community**: who has climbed the open problem and how each of them first got up it,
   then what the rest of the crew have logged in the last eight hours. Tap one of their
   routes to open it.
@@ -1012,10 +1014,9 @@ page not on the site (a copy opened from a file) cannot reach them and draws let
 it was (see *How a send is asked*). **Log try** and **Log send** did the same on the log page
 until 2026-10-21.
 
-History's undo is careful. The relay's undo takes off a climber's newest entry,
-whenever that was, so the page only offers it for a go from the current session, names the
-go, and wants a second tap. Anything older is changed in the **Logbook**, where it can be
-seen.
+A go logged by mistake is taken off in the **Logbook**: tap it, then **Delete this entry**.
+(Until 2026-12-30 History had an Undo line for your newest go. It sat on the open route's card
+and often named another route. Will: "you get confused. I'm undoing what?")
 
 The **Logbook** is a page of its own, between History and Settings, laid out as Settings is
 with its heading pinned at the top (since 2026-10-21; Will: "add the Logbook as its own
