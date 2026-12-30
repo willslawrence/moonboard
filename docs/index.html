@@ -1161,10 +1161,11 @@
   #rsTry{display:block;width:auto;height:auto;margin:9px auto 0;padding:3px 10px;border:0;background:transparent;font-size:12.5px;font-weight:600;color:var(--dim);text-decoration:underline;text-underline-offset:2px}
   /* Its setting-up is a sheet that the button beside Quick log opens (Will, 2026-10-11: "move that to the board screen.
      Put it next to Quick Log as a button, and you show like a timer icon"). The button is green while a session is on. */
-  #barTxt #rsBtn{flex:none;display:grid;place-items:center;width:40px;height:38px;padding:0;border-radius:9px}
-  #rsBtn svg{width:21px;height:21px}
-  #rsBtn.on{background:#22c55e;border-color:#22c55e;color:#06240e}
-  body.listPage #barTxt #rsBtn,body.betaEdit #barTxt #rsBtn{display:none}
+  /* the time since your last logged go, which is also the way to the timers; green while a session is on (see "since the last go") */
+  #barTxt #since{flex:none;width:auto;min-width:40px;height:38px;padding:0 2px;border:0;background:none;box-shadow:none;text-align:center;font:600 12px ui-monospace,Menlo,monospace;letter-spacing:-.02em;color:var(--dim)}
+  #barTxt #since.idle{color:var(--dimmer);opacity:.7}
+  #barTxt #since.on{color:var(--green-ink,#15803d);opacity:1}
+  body.listPage #barTxt #since,body.betaEdit #barTxt #since{display:none}
   #rsSum{margin:0 0 12px;font-size:13px;color:var(--dim)}
   #rsSet{padding:0}
   .rsRow{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:14px}
@@ -1488,7 +1489,7 @@
   header{padding:calc(env(safe-area-inset-top) + 2px) 0 3px}
   header #me{height:32px}
   #bar{padding:3px 0 4px}
-  #qBox,#barTxt #rsBtn,#barTxt #igBtn,#barTxt #filtBtn,#barTxt #toBoard,#quick,#quickBtn{height:34px}
+  #qBox,#barTxt #since,#barTxt #igBtn,#barTxt #filtBtn,#barTxt #toBoard,#quick,#quickBtn{height:34px}
   #barTxt #igBtn,#barTxt #filtBtn{width:34px}
   body:not(.betaEdit) #boardRow{display:flex;flex-direction:column;gap:5px}
   body:not(.betaEdit) #boardCol{order:1}
@@ -1762,8 +1763,8 @@
       <button id="qX" hidden aria-label="Clear search">&#10005;</button>
     </div>
     <button id="toBoard" class="ghost" aria-label="Back to the board">Board &#8250;</button>
-    <!-- The timed session (so many goes, then a rest): its button, which opens the setting-up. -->
-    <button id="rsBtn" aria-label="Timed session" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.6" r="7.4"/><path d="M12 13.6V9.4M9.6 2.9h4.8M12 2.9v3.3M18.2 7.4l1.5-1.5"/></g></svg></button>
+    <!-- The time since your last go. A tap opens the timed session's setting-up (see "since the last go"). -->
+    <button id="since" class="idle" aria-label="Time since your last logged go. Opens the timers" aria-haspopup="dialog">0:00</button>
     <!-- Quick log: a press opens a red Try and a green Send on two arms over it. -->
     <div id="quick">
       <div id="quickFan" hidden>
@@ -2095,7 +2096,7 @@
   <div id="igG2"></div>
 </div>
 
-<!-- The timed session's setting-up: a sheet at the foot of the screen, opened by the timer button on the board. -->
+<!-- The timed session's setting-up: a sheet at the foot of the screen, opened by a tap on the time since your last go. -->
 <div id="rsScrim" hidden></div>
 <div id="rsPanel" hidden role="dialog" aria-label="Timed session">
   <div class="shHead"><h2>Timed session</h2><button id="rsShut" class="ghost">Close</button></div>
@@ -2255,7 +2256,7 @@ if (MB_MOVED) throw new Error('Will\'s Wall has moved to ' + MB_NEW_HOME);
 const NUS  = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
 const NUS_RX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
 const NUS_TX = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
-const BUILD = '2026-12-30 21:16';        // bumped every deploy, shown bottom left
+const BUILD = '2026-12-30 21:24';        // bumped every deploy, shown bottom left
 const COLS = 11, ROWS = 18;
 /* Settled against the wall on 2026-08-26 and unchanged since, so these are
    constants rather than controls - the pickers were calibration scaffolding.
@@ -4693,8 +4694,9 @@ function doTick(){
 }
 function doTry(){
   const me = meNow(); if (!me || !current) return;
-  const id = current.id;
+  const id = current.id, back = sinceStart(me);
   listsCall('/lists/log', { person: me, id, result: 'try' })
+    .then(ok => { if (!ok) back(); return ok; })
     .then(ok => quickSay(ok ? 'Try ' + myTries(id) + ' logged \u00b7 ' + (byId[id] ? byId[id].name : '') : 'Not saved', ok ? 'tried' : 'bad'));
 }
 
@@ -4790,7 +4792,9 @@ function logSend(result){
     said = !f.before ? SEND_LABELS[final] : result === '4+' ? SEND_LABELS['4+'] : (f.goes === 1 ? 'Session flash · go ' : 'Go ') + f.n;
   }
   closeSend();
+  const back = sinceStart(me);
   listsCall('/lists/log', { person: me, id, result: final })
+    .then(ok => { if (!ok) back(); return ok; })
     .then(ok => quickSay(ok ? said + ' logged · ' + name : 'Not saved', ok ? 'sent' : 'bad'));
 }
 function runPending(){
@@ -8996,8 +9000,8 @@ function rsPaint(){
   box.hidden = !RS.on && !AR;
   box.classList.toggle('rest', resting);
   clearInterval(rsTick); rsTick = 0;
-  // the setting-up, in the sheet the timer button opens; the button is green while a session is on
-  $('rsBtn').classList.toggle('on', RS.on || !!AR); $('rsBtn').setAttribute('aria-label', RS.on || AR ? 'Timed session, on' : 'Timed session');
+  // the setting-up, in the sheet the timer button opens; the clock's figures are green while a session is on
+  $('since').classList.toggle('on', RS.on || !!AR);
   $('rsReps').textContent = RS.reps; $('rsRest').textContent = rsClock(RS.rest); $('rsLog').checked = RS.log; $('rsWallChk').checked = rsWallWant;
   $('rsSum').textContent = (RS.on ? 'on \u00b7 ' : '') + RS.reps + (RS.reps === 1 ? ' go' : ' goes') + ', then ' + rsClock(RS.rest) + ' rest';
   $('rsGo').textContent = RS.on ? 'End the session' : 'Start the session';
@@ -9250,8 +9254,41 @@ $('rsSet').onclick = e => {
 };
 $('rsLog').onchange = () => { RS.log = $('rsLog').checked; rsKeep(); };
 $('rsGo').onclick = () => { showPanel(null); if (RS.on) return rsEnd(); rsArm(); rsStart(); showPage('board'); };
-$('rsBtn').onclick = () => { quickShow(false); rsPaint(); showPanel('rs'); };
+$('since').onclick = () => { quickShow(false); rsPaint(); showPanel('rs'); };
 $('rsShut').onclick = $('rsScrim').onclick = () => showPanel(null);
+/* ---------- since the last go ----------
+   Will, 2026-12-30: "Remove this button for now. and replace it with a stopwatch that counts up starting when you log
+   your first climb, whether it's a send or a try... And then as soon as you log another route, it resets it. So it
+   kind of shows you in between climb how long of a rest you're taking." Minutes and seconds, small, beside Quick log.
+   It starts on the tap that logs a go, and goes back to what it was if that go could not be saved. Kept on the phone
+   for each climber, under one name for both walls, so it runs on through a reload and from one wall to the other.
+   Four hours on, the session is over and it stands at 0:00 again. A tap on
+   it opens the timed session's sheet, whose own button this took the place of ("Tapping the stopwatch shows the options
+   for the other timers and training features"). */
+const SINCE_MAX = 4 * 3600e3;
+let sinceAt = {}, sinceNext = 0;
+function sinceRead(){ try{ const k = JSON.parse(localStorage.getItem('mb-since') || '{}'); sinceAt = k && typeof k === 'object' ? k : {}; }catch(e){} }
+function sinceSet(who, t){
+  sinceRead();
+  if (t) sinceAt[who] = t; else delete sinceAt[who];
+  try{ localStorage.setItem('mb-since', JSON.stringify(sinceAt)); }catch(e){}
+  sincePaint();
+}
+function sinceStart(who){                 // hands back the way to put it as it was
+  const was = sinceAt[who], t = Date.now();
+  sinceSet(who, t);
+  return () => { if (sinceAt[who] === t) sinceSet(who, was); };
+}
+function sincePaint(){
+  clearTimeout(sinceNext);
+  const gone = Date.now() - (sinceAt[meNow()] || 0), on = gone >= 0 && gone < SINCE_MAX, s = on ? Math.floor(gone / 1000) : 0;
+  const el = $('since'), txt = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  if (el.textContent !== txt) el.textContent = txt;
+  el.classList.toggle('idle', !on);
+  if (document.visibilityState === 'visible') sinceNext = setTimeout(sincePaint, on ? 1005 - gone % 1000 : 1000);
+}
+document.addEventListener('visibilitychange', () => { sinceRead(); sincePaint(); });
+sinceRead(); sincePaint();
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') rsPaint(); });
 rsPaint();
 

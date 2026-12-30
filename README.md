@@ -88,7 +88,7 @@ The page you climb from, top to bottom:
   lights the problem (see *A long stroke upwards*), and a short stroke down it is two taps:
   into focus.
 - A row with the open problem's name and grade, which is also the way to the search,
-  then the timed session, **Quick log** and **Instagram**.
+  then the time since your last go, **Quick log** and **Instagram**.
 - A short list of routes, running on behind the page buttons, which float at the foot.
   Scroll it three and a half routes down and the picture shrinks into the top right-hand
   corner, in front of the list, with the search row beside it and the strip still over
@@ -253,10 +253,19 @@ the Quick log dimming does, so both walls carry one too faint to see (`#edgeTop`
 everything, taps going through it). A strip in the page's colour at the top, tried first, did not
 do it: WebKit takes that for a header.
 
+### The time since your last go
+
+Beside **Quick log**, on both walls, small minutes and seconds count up from the last try or
+send you logged on this phone, and start again with the next one: how long you have rested
+between climbs. It stands at 0:00 until the first go, and again four hours after the last. A
+go that could not be saved does not count. A tap on it opens the timed session's sheet, and its
+figures are green while a session is on. (Since 2026-12-30, in place of a button with a timer.)
+
 ### A timed session
 
+
 Some come for attempts and the rest between them, not for sends. On the board, beside
-**Quick log**, is a button with a timer on it. It opens a sheet that sets how many goes
+**Quick log**, is the time since your last go. A tap on it opens a sheet that sets how many goes
 make a set (one to eight) and how long the rest is (half a minute to half an hour), and
 **Start the session** shuts the sheet. (The setting-up was on the log page until
 2026-10-11.) The sheet rises from the foot of the screen with the board dimmed behind it,
@@ -757,7 +766,7 @@ every hold), **How it looks on this phone** (the background), and **Holds change
 What each does is behind the i beside it. The header is as tall as the MoonBoard page's,
 so the two walls in it are the same thing in the same place on both pages.
 
-**Round the board.** The timed session's button is beside Quick log, as on the MoonBoard
+**Round the board.** The time since your last go is beside Quick log, as on the MoonBoard
 page. Either side of the open route's name is an arrow, to the route before and the route
 after in the list as it is filtered and sorted, since a stroke across the model turns the
 head. The open route's row is kept at the top of what shows of the list under the picture,

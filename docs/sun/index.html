@@ -760,11 +760,12 @@
   #rsTry{display:block;width:auto;height:auto;margin:9px auto 0;padding:3px 10px;border:0;background:transparent;font-size:12.5px;font-weight:600;color:var(--dim);text-decoration:underline;text-underline-offset:2px}
   /* Its setting-up is a sheet that the button beside Quick log opens (Will, 2026-10-11: "move that to the board screen.
      Put it next to Quick Log as a button, and you show like a timer icon"). The button is green while a session is on. */
-  #rsBtn{flex:none;display:grid;place-items:center;width:40px;height:38px;padding:0;border-radius:9px}
-  #rsBtn svg{width:21px;height:21px}
-  #rsBtn.on{background:#22c55e;border-color:#22c55e;color:#06240e}
-  body:not(.listPage):not(.logPage):not(.setPage):not(.bookPage) #rsBtn{box-shadow:0 0 0 1px rgba(255,255,255,.3)}
-  body.listPage #rsBtn{display:none}
+  /* the time since your last logged go, which is also the way to the timers; green while a session is on (see "since the last go") */
+  #since{flex:none;width:auto;min-width:40px;height:38px;padding:0 2px;border:0;background:none;box-shadow:none;text-align:center;font:600 12px ui-monospace,Menlo,monospace;letter-spacing:-.02em;
+         color:#f5efe6;text-shadow:0 0 3px #000,0 0 2px #000,0 1px 2px #000}     /* light: it stands on the picture itself */
+  #since.idle{opacity:.75}
+  #since.on{color:#4ade80;opacity:1}
+  body.listPage #since{display:none}
   #rsSheet,#faceSheet,#cmtSheet{position:fixed;left:0;right:0;bottom:0;z-index:71;max-height:92dvh;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);
          border-radius:16px 16px 0 0;border-top:1px solid var(--edge);padding:14px var(--pad) calc(env(safe-area-inset-bottom) + 14px)}
   /* your emoji: the button beside Climbing as in Settings, and its sheet, an emoji a key, eight to a row (as on the MoonBoard page) */
@@ -980,8 +981,8 @@
     </div>
     <button id="nextBtn" aria-label="The next route in the list">&#8250;</button>
     <button id="toBoard" class="ghost">Board &#8250;</button>
-    <!-- The timed session (so many goes, then a rest): its button, which opens the setting-up. -->
-    <button id="rsBtn" aria-label="Timed session" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.6" r="7.4"/><path d="M12 13.6V9.4M9.6 2.9h4.8M12 2.9v3.3M18.2 7.4l1.5-1.5"/></g></svg></button>
+    <!-- The time since your last go. A tap opens the timed session's setting-up (see "since the last go"). -->
+    <button id="since" class="idle" aria-label="Time since your last logged go. Opens the timers" aria-haspopup="dialog">0:00</button>
     <!-- Quick log, as on the MoonBoard page: a press opens a red Try and a green Send on two arms over it. -->
     <div id="quick">
       <div id="quickFan" hidden>
@@ -1236,7 +1237,7 @@
     <button id="goSave" class="solid">Save</button>
   </div>
 </div>
-<!-- The timed session's setting-up: opened by the timer button on the board. -->
+<!-- The timed session's setting-up: opened by a tap on the time since your last go. -->
 <div id="rsSheet" hidden role="dialog" aria-label="Timed session">
   <div class="shHead"><h2>Timed session</h2><button id="rsShut" class="ghost">Close</button></div>
   <p id="rsSum"></p>
@@ -1331,7 +1332,7 @@
      { v: 'overhang', x: .42, y: .13, r: 'h' }   a spot nobody has outlined yet, as a point on a picture
    A volume is a hold, each edge of a wooden volume is a hold, and a hold bolted to a volume
    is a hold: they are all entries on the map, and a tap picks the smallest one under it. */
-const BUILD = '2026-12-30 21:16';
+const BUILD = '2026-12-30 21:24';
 const WALL = 'sun';
 const API = '/api/w/' + WALL;
 const CREW = 'https://moonboard-relay.willslawrence.workers.dev/lists';   // where the crew's names are, for the first visit
@@ -2679,12 +2680,13 @@ function pinList(smooth){
 async function logGo(result){             // true once it is saved
   const r = openRoute();
   if (!r || !me) return false;
+  const back = sinceStart(me);
   try{
     await knowMe();
     take(await call('/log', { person: me, route: r.id, result }));
     logAt = 0; paintAll(); if (page === 'log' || $('listSel').value === 'goes') loadLog();
     return true;
-  }catch(e){ return false; }
+  }catch(e){ back(); return false; }
 }
 /* Tries and sends are logged the way the MoonBoard page logs them, and said in its words. A flash is the first go
    ever; a route sent before is a session send, and the tries that count towards which go it was are this session's:
@@ -2765,6 +2767,7 @@ $('goSave').onclick = async () => {
   const r = routeById(go.id), n = go.L[go.i], top = go.L[go.L.length - 1], secs = go.secs;
   const st = statOf(me, r.id), was = st && st.g, again = sentBefore(r.id), result = n >= top ? derivedResult(r.id) : 'try';
   $('goSave').disabled = true;
+  const back = sinceStart(me);
   try{
     await knowMe();
     take(await call('/log', { person: me, route: r.id, result, n, secs }));
@@ -2772,7 +2775,7 @@ $('goSave').onclick = async () => {
     dropClock();
     logAt = 0; paintAll(); if (page === 'log' || $('listSel').value === 'goes') loadLog();
     quickSay((n >= top ? (again ? SESSION_WORDS : SEND_LABELS)[result] + ' in ' + clock(secs) : 'To hold ' + n + ' in ' + clock(secs)) + (better ? ' · your best yet' : '') + ' · ' + r.name, n >= top ? 'sent' : 'tried');
-  }catch(e){ $('goErr').textContent = 'Not saved. ' + (e && e.message ? e.message : 'Try again.'); }
+  }catch(e){ back(); $('goErr').textContent = 'Not saved. ' + (e && e.message ? e.message : 'Try again.'); }
   $('goSave').disabled = false;
 };
 /* the page has just opened, or come back: a clock that was running still is, and one that was stopped still asks how far */
@@ -2971,8 +2974,8 @@ function rsPaint(){
   box.hidden = !RS.on;
   box.classList.toggle('rest', resting);
   clearInterval(rsTick); rsTick = 0;
-  // the setting-up, in the sheet the timer button opens; the button is green while a session is on
-  $('rsBtn').classList.toggle('on', RS.on); $('rsBtn').setAttribute('aria-label', RS.on ? 'Timed session, on' : 'Timed session');
+  // the setting-up, in the sheet the timer button opens; the clock's figures are green while a session is on
+  $('since').classList.toggle('on', RS.on);
   $('rsReps').textContent = RS.reps; $('rsRest').textContent = rsClock(RS.rest); $('rsLog').checked = RS.log;
   $('rsSum').textContent = (RS.on ? 'on \u00b7 ' : '') + RS.reps + (RS.reps === 1 ? ' go' : ' goes') + ', then ' + rsClock(RS.rest) + ' rest';
   $('rsGo').textContent = RS.on ? 'End the session' : 'Start the session';
@@ -3070,8 +3073,41 @@ $('rsSet').onclick = e => {
 };
 $('rsLog').onchange = () => { RS.log = $('rsLog').checked; rsKeep(); };
 $('rsGo').onclick = () => { showSheet(null); if (RS.on) return rsEnd(); rsArm(); rsStart(); showPage('board'); };
-$('rsBtn').onclick = () => { quickShow(false); rsPaint(); showSheet('rsSheet'); };
+$('since').onclick = () => { quickShow(false); rsPaint(); showSheet('rsSheet'); };
 $('rsShut').onclick = () => showSheet(null);
+/* ---------- since the last go ----------
+   Will, 2026-12-30: "Remove this button for now. and replace it with a stopwatch that counts up starting when you log
+   your first climb, whether it's a send or a try... And then as soon as you log another route, it resets it. So it
+   kind of shows you in between climb how long of a rest you're taking." Minutes and seconds, small, beside Quick log.
+   It starts on the tap that logs a go, and goes back to what it was if that go could not be saved. Kept on the phone
+   for each climber, under one name for both walls, so it runs on through a reload and from one wall to the other.
+   Four hours on, the session is over and it stands at 0:00 again. A tap on
+   it opens the timed session's sheet, whose own button this took the place of ("Tapping the stopwatch shows the options
+   for the other timers and training features"). */
+const SINCE_MAX = 4 * 3600e3;
+let sinceAt = {}, sinceNext = 0;
+function sinceRead(){ try{ const k = JSON.parse(localStorage.getItem('mb-since') || '{}'); sinceAt = k && typeof k === 'object' ? k : {}; }catch(e){} }
+function sinceSet(who, t){
+  sinceRead();
+  if (t) sinceAt[who] = t; else delete sinceAt[who];
+  try{ localStorage.setItem('mb-since', JSON.stringify(sinceAt)); }catch(e){}
+  sincePaint();
+}
+function sinceStart(who){                 // hands back the way to put it as it was
+  const was = sinceAt[who], t = Date.now();
+  sinceSet(who, t);
+  return () => { if (sinceAt[who] === t) sinceSet(who, was); };
+}
+function sincePaint(){
+  clearTimeout(sinceNext);
+  const gone = Date.now() - (sinceAt[me] || 0), on = gone >= 0 && gone < SINCE_MAX, s = on ? Math.floor(gone / 1000) : 0;
+  const el = $('since'), txt = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  if (el.textContent !== txt) el.textContent = txt;
+  el.classList.toggle('idle', !on);
+  if (document.visibilityState === 'visible') sinceNext = setTimeout(sincePaint, on ? 1005 - gone % 1000 : 1000);
+}
+document.addEventListener('visibilitychange', () => { sinceRead(); sincePaint(); });
+sinceRead(); sincePaint();
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') rsPaint(); });
 rsPaint();
 
