@@ -380,7 +380,12 @@
   .rside .who.sent{color:var(--green-ink);font-weight:700}
   /* what the list shows beside a route, the choice in Settings (see listGoes): the letters of who has sent it, as the
      MoonBoard page's list has them, or a circle for each of your own goes */
-  .rside .who.crew,.rside .who.goes{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:3px;max-width:150px}
+  .rside .who.crew{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:3px;max-width:150px}
+  /* Your own goes stand beside the grade, on its left (2026-12-30, Will: "inline on the left side of the grade and as I
+     log more they add right to left"): the first go next to the grade, each later one to the left of it. Six to a
+     line; from the seventh they go on underneath, which the row has the height for. */
+  .rside .gl{display:flex;align-items:center;gap:4px}
+  .rside .who.goes{display:flex;flex-wrap:wrap;flex-direction:row-reverse;justify-content:flex-start;align-items:center;gap:3px;width:max-content;max-width:76px}
   .rside .who.crew b{display:grid;place-items:center;width:19px;height:19px;border-radius:50%;font-size:10px;font-weight:700;color:#0e0e0f}
   /* an emoji stands alone in a climber's place, with no colour behind it, and fills the circle's room (chipPaint) */
   .rside .who.crew b.em,.whoRows .p i.em,.lprow .n em i.em,#faceBtn i.em,#faceNow.em{background:none}
@@ -389,7 +394,7 @@
   .lprow .n em i.em{font-size:14px}
   #faceBtn i.em{font-size:25px}
   #faceNow.em{font-size:30px}
-  .rside .who.goes .more{font:700 10px ui-monospace,Menlo,monospace;color:var(--dimmer);margin-right:1px}
+  .rside .who.goes .more{font:700 10px/10px ui-monospace,Menlo,monospace;color:var(--dimmer)}
   .rside .bw{font-size:11px;color:var(--dim)}
   .chev{flex:none;color:var(--dimmer);font-size:18px}
   .empty{padding:22px 10px;text-align:center;color:var(--dim);font-size:14px;line-height:1.5}
@@ -1326,7 +1331,7 @@
      { v: 'overhang', x: .42, y: .13, r: 'h' }   a spot nobody has outlined yet, as a point on a picture
    A volume is a hold, each edge of a wooden volume is a hold, and a hold bolted to a volume
    is a hold: they are all entries on the map, and a tap picks the smallest one under it. */
-const BUILD = '2026-12-30 21:04';
+const BUILD = '2026-12-30 21:16';
 const WALL = 'sun';
 const API = '/api/w/' + WALL;
 const CREW = 'https://moonboard-relay.willslawrence.workers.dev/lists';   // where the crew's names are, for the first visit
@@ -4015,6 +4020,9 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheetUp())
    ('mb-list'), and My goes until it is changed. Until 2026-10-14 this list said your own result in words. Your goes come from your log (loadLog), asked
    for here when the list needs it. */
 const GOES_MAX = 12;
+/* A route's goes for the list, in the order they are laid out: from the grade leftwards, so the oldest comes first, and
+   the count of any before the last dozen stands next to the grade. */
+const goesSide = g => !g || !g.length ? '' : '<div class="who goes">' + (g.length > GOES_MAX ? '<span class="more">+' + (g.length - GOES_MAX + 2) + '</span>' + goDots(g.slice(2 - GOES_MAX)) : goDots(g)) + '</div>';
 let myLogFor = null, logAskFor = null;
 function listGoes(){
   if (!me || $('listSel').value !== 'goes') return null;
@@ -4047,12 +4055,11 @@ function paintList(){
   box.innerHTML = list.map(r => {
     const who = senders(r.id), n = who.length, st = me ? statOf(me, r.id) : null, f = me ? firstSend(me, r.id) : null;
     const bw = me && byNumber(r) ? bestWords(me, r) : '';              // a climb by number: my best go against the clock
-    const g = goes && goes.get(r.id);
-    const side = goes ? '<div class="who goes">' + (g ? (g.length > GOES_MAX ? '<span class="more">+' + (g.length - GOES_MAX) + '</span>' : '') + goDots(g.slice(-GOES_MAX)) : '') + '</div>' + (bw ? '<div class="bw">' + esc(bw) + '</div>' : '')
+    const side = goes ? (bw ? '<div class="bw">' + esc(bw) + '</div>' : '')
       : '<div class="who crew">' + who.map(chipHtml).join('') + '</div>';
     return '<div class="rt' + (r.id === openId ? ' sel' : '') + (r.retired ? ' gone' : '') + '" data-id="' + r.id + '"><div class="nm"><b>' + esc(r.name) + '</b><span>' + esc(r.setter) +
       ' · ' + (byNumber(r) ? 'by number · ' : '') + FEET[r.feet] + rulesSay(r, true) + (n ? ' · ' + n + ' sent' : '') + (r.tape ? ' · ' + esc(r.tape) : '') + rateWords(rateCount(r.id)) + '</span></div>' +
-      '<div class="rside"><div class="gd" data-g="' + r.grade + '"></div>' + side + '</div><div class="chev">›</div></div>';
+      '<div class="rside"><div class="gl">' + (goes ? goesSide(goes.get(r.id)) : '') + '<div class="gd" data-g="' + r.grade + '"></div></div>' + side + '</div><div class="chev">›</div></div>';
   }).join('');
   box.querySelectorAll('.gd').forEach(p => { paintPill(p, +p.dataset.g); paintRate(p, +p.closest('.rt').dataset.id); });
 }

@@ -662,7 +662,7 @@
   #lpFoot{margin-top:20px;font-size:12px;color:var(--dimmer);line-height:1.7;text-align:center}
   #lpFoot u{color:var(--dim);text-underline-offset:2px}
   #count:empty{display:none}
-  #results .more{margin:10px 0 4px}
+  #results > .more{margin:10px 0 4px}
 
   /* grade pill - colour band by V-grade, same idea in the bar and the list */
   .pill{flex:none;padding:2px 6px;border-radius:5px;
@@ -792,8 +792,11 @@
          max-width:58%}
   .who{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:3px}
   /* or, with the route list on My goes, a circle for each of your own goes, oldest first (see goesMap) */
-  .who.goes{align-items:center;gap:3px}
-  .who.goes .more{font:700 10px ui-monospace,Menlo,monospace;color:var(--dimmer);margin-right:1px}
+  /* Your own goes stand beside the grade, on its left (2026-12-30, Will: "inline on the left side of the grade and as I
+     log more they add right to left"): the first go next to the grade, each later one to the left of it. Six to a
+     line; from the seventh they go on underneath, which the row has the height for. */
+  .who.goes{flex-direction:row-reverse;justify-content:flex-start;align-items:center;gap:3px;width:max-content;max-width:76px}
+  .who.goes .more{font:700 10px/10px ui-monospace,Menlo,monospace;color:var(--dimmer)}
   .who b{display:grid;place-items:center;width:19px;height:19px;border-radius:50%;
          font-size:10px;font-weight:700;color:#0e0e0f}
   /* an emoji stands alone in a climber's place, with no colour behind it, and fills the circle's room (chipPaint) */
@@ -2252,7 +2255,7 @@ if (MB_MOVED) throw new Error('Will\'s Wall has moved to ' + MB_NEW_HOME);
 const NUS  = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
 const NUS_RX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
 const NUS_TX = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
-const BUILD = '2026-12-30 21:04';        // bumped every deploy, shown bottom left
+const BUILD = '2026-12-30 21:16';        // bumped every deploy, shown bottom left
 const COLS = 11, ROWS = 18;
 /* Settled against the wall on 2026-08-26 and unchanged since, so these are
    constants rather than controls - the pickers were calibration scaffolding.
@@ -4889,6 +4892,9 @@ function showMore(){ limit += PAGE; renderResults(); }
    the ones before. The goes come from the climber's log (myLog, kept a minute and dropped when a go is logged); until
    it has come the rows are left empty, and the list is drawn again when it does. */
 const GOES_MAX = 12;
+/* A route's goes for the list, in the order they are laid out: from the grade leftwards, so the oldest comes first, and
+   the count of any before the last dozen stands next to the grade. */
+const goesSide = g => !g || !g.length ? '' : '<div class="who goes">' + (g.length > GOES_MAX ? '<span class="more">+' + (g.length - GOES_MAX + 2) + '</span>' + goDots(g.slice(2 - GOES_MAX)) : goDots(g)) + '</div>';
 let myGoes = { me: null, gen: -1, map: null, busy: false };
 function goesMap(){
   const me = meNow();
@@ -4936,19 +4942,17 @@ function renderResults(){
     row.className = 'rt' + (r === current ? ' sel' : '');
     row.dataset.id = r.id;
     row.innerHTML = '<div class="nm"><b></b><span></span></div>' +
-                    '<div class="rside">' + (noKick(r) ? '<div class="gl"><span class="nk">NO KICK</span><div class="gd"></div></div>' : '<div class="gd"></div>') +
-                    '<div class="who"></div></div>' +
+                    '<div class="rside">' + '<div class="gl">' + (mineGoes ? goesSide(mineGoes.get(r.id)) : '') + (noKick(r) ? '<span class="nk">NO KICK</span>' : '') + '<div class="gd"></div></div>' +
+                    (mineGoes ? '' : '<div class="who"></div>') + '</div>' +
                     '<div class="chev">\u203a</div>';
     paintPill(row.querySelector('.gd'), r.grade);
     paintRate(row.querySelector('.gd'), r.id);
     row.querySelector('b').textContent = r.name;
     row.querySelector('span').textContent = r.setter;
     row.querySelector('span').insertAdjacentHTML('beforeend', rateWords(rateCount(r.id)));
-    const whoBox = row.querySelector('.who');
-    if (mineGoes){                                    // your own goes, if that is the choice (see goesMap)
-      const g = mineGoes.get(r.id);
-      if (g){ whoBox.classList.add('goes'); whoBox.innerHTML = (g.length > GOES_MAX ? '<span class="more">+' + (g.length - GOES_MAX) + '</span>' : '') + goDots(g.slice(-GOES_MAX)); }
-    } else (done[r.id] || []).forEach(n => {          // who has sent it
+    // your own goes are beside the grade, if that is the choice (see goesMap); otherwise, under it, who has sent it
+    const whoBox = row.querySelector('.rside > .who');
+    if (whoBox) (done[r.id] || []).forEach(n => {
       const chip = document.createElement('b');
       chipPaint(chip, n);
       chip.title = n;
